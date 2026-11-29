@@ -186,6 +186,7 @@ ${header()}
 <section class="stats-wrap" id="statsSec"${S.show_stats === false || !(B.stats || []).length ? ' hidden' : ''}><div class="wrap"><div class="stats" id="statList">${R.statCards(B.stats)}</div></div></section>
 
 <div class="ribbon" aria-hidden="true"><div class="ribbon-track">${(() => { const t = (B.services || []).map((s) => `<span>${esc(s.title)}</span><i>◆</i>`).join(''); return `<div>${t}</div><div>${t}</div>`; })()}</div></div>
+<section class="film" id="film"${S.show_film === false ? ' hidden' : ''}><div class="wrap"><div class="film-head"><h2 id="filmTitle">${esc(S.film_title || 'Your idea, granted.')}</h2><p id="filmText">${esc(S.film_text || 'Watch a Softgenie idea come to life — from a closed laptop to a finished product in your hands.')}</p></div><div class="film-box"><video id="filmVid" playsinline muted loop preload="none" poster="${esc(S.film_poster || '/assets/media/softgenie-film-poster.webp')}" data-src="${esc(S.film_url || '/assets/media/softgenie-film.mp4')}" aria-label="Softgenie film"></video><button type="button" class="btn btn-accent film-snd" id="filmSnd"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>Play with sound</button></div></div></section>
 
 <div class="strip" id="indStrip" aria-label="Who we build for"${S.show_industries === false || !(B.industries || []).length ? ' hidden' : ''} style="--spd:${Number(S.industries_speed) || 45}s">
   <p id="indTitle">${esc(S.industries_title || 'Built for growing businesses')}</p>
