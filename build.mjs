@@ -181,7 +181,7 @@ write('index.html', `${head({ title: S.seo_title || 'Softgenie', desc: S.seo_des
 <body data-page="home">
 ${header()}
 <main>
-<section class="hero-slider${S.hero_film === false ? '' : ' has-film film-on'}" id="heroSlider" aria-roledescription="carousel" aria-label="Highlights" data-sec="${Number(S.slide_seconds) || 6}"><div class="hs-split" aria-hidden="true"></div>${S.hero_film === false ? '' : `<div class="hero-film" id="heroFilm"><video muted playsinline autoplay preload="auto" poster="/assets/media/softgenie-film-start.webp" src="${esc(S.film_url || '/assets/media/softgenie-film.mp4')}" aria-hidden="true"></video><div class="hf-ctl"><button type="button" class="hf-btn" data-hf="sound" aria-label="Turn sound on">Sound on</button><button type="button" class="hf-btn" data-hf="skip">Skip intro</button></div></div>`}${R.heroSlides(B.slides, S)}</section>
+<section class="hero-slider${S.hero_film === false ? '' : ' has-film film-on'}" id="heroSlider" aria-roledescription="carousel" aria-label="Highlights" data-sec="${Number(S.slide_seconds) || 6}"><div class="hs-split" aria-hidden="true"></div>${S.hero_film === false ? '' : `<div class="hero-film" id="heroFilm"><video muted playsinline autoplay preload="auto" poster="/assets/media/softgenie-film-start.webp" src="${esc(S.film_url || '/assets/media/softgenie-film.mp4')}" aria-hidden="true"></video></div>`}${R.heroSlides(B.slides, S)}</section>
 
 <section class="stats-wrap" id="statsSec"${S.show_stats === false || !(B.stats || []).length ? ' hidden' : ''}><div class="wrap"><div class="stats" id="statList">${R.statCards(B.stats)}</div></div></section>
 
