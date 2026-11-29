@@ -259,7 +259,8 @@ export function offerPopup(o) {
 
 /* ---------- themes: one brand colour + one accent, tinted canvas (never white) ---------- */
 export const THEMES = {
-  jade:    { name: 'Jade', note: 'Deep emerald + gold cloth (default)', brand: '#0b6e4f', accent: '#d9ae3c', canvas: '#ecf0e9' },
+  genie:   { name: 'Genie', note: 'Matches the logo: petrol teal + copper + logo orange (default)', brand: '#0f5257', accent: '#f99a2c', canvas: '#f3eee7' },
+  jade:    { name: 'Jade', note: 'Deep emerald + gold cloth', brand: '#0b6e4f', accent: '#d9ae3c', canvas: '#ecf0e9' },
   ember:   { name: 'Ember', note: 'Logo orange + gold', brand: '#e2560b', accent: '#fbbf24', canvas: '#f6efe8' },
   royal:   { name: 'Royal Blue', note: 'Blue + amber', brand: '#1546d9', accent: '#f9b318', canvas: '#eceff6' },
   emerald: { name: 'Emerald', note: 'Green + amber', brand: '#047857', accent: '#f59e0b', canvas: '#ebf2ee' },

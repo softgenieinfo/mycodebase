@@ -9,13 +9,13 @@ ROOT = Path(__file__).resolve().parent.parent
 IMG = ROOT / "assets" / "img" / "blog"; IMG.mkdir(parents=True, exist_ok=True)
 
 CATS = [  # slug, name, description, colours (dark, mid, light)
- ("websites", "Websites", "Building websites that load fast and bring enquiries.", ("#053a2a", "#0b6e4f", "#13a37a")),
- ("ai-automation", "AI & Automation", "Practical AI for small and growing businesses.", ("#053a2a", "#0b6e4f", "#13a37a")),
- ("business-growth", "Business Growth", "Digital tips for Indian MSMEs.", ("#053a2a", "#0b6e4f", "#13a37a")),
- ("mobile-apps", "Mobile Apps", "Android, iOS and app-like websites.", ("#053a2a", "#0b6e4f", "#13a37a")),
- ("cloud-devops", "Cloud & Hosting", "Hosting, servers and keeping software running.", ("#053a2a", "#0b6e4f", "#13a37a")),
- ("security", "Security & Privacy", "Keeping your website, customers and data safe.", ("#053a2a", "#0b6e4f", "#13a37a")),
- ("design-ux", "Design & UX", "Design that is clear, accessible and converts.", ("#053a2a", "#0b6e4f", "#13a37a")),
+ ("websites", "Websites", "Building websites that load fast and bring enquiries.", ("#072a2e", "#0f5257", "#e2560b")),
+ ("ai-automation", "AI & Automation", "Practical AI for small and growing businesses.", ("#072a2e", "#0f5257", "#e2560b")),
+ ("business-growth", "Business Growth", "Digital tips for Indian MSMEs.", ("#072a2e", "#0f5257", "#e2560b")),
+ ("mobile-apps", "Mobile Apps", "Android, iOS and app-like websites.", ("#072a2e", "#0f5257", "#e2560b")),
+ ("cloud-devops", "Cloud & Hosting", "Hosting, servers and keeping software running.", ("#072a2e", "#0f5257", "#e2560b")),
+ ("security", "Security & Privacy", "Keeping your website, customers and data safe.", ("#072a2e", "#0f5257", "#e2560b")),
+ ("design-ux", "Design & UX", "Design that is clear, accessible and converts.", ("#072a2e", "#0f5257", "#e2560b")),
 ]
 CAT = {c[0]: c for c in CATS}
 

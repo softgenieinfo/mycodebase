@@ -46,7 +46,7 @@ function head({ title, desc, url, image, type = 'website', ld = '', v = '' }) {
   const abs = (u) => (u && u.startsWith('/') ? SITE + u : u);
   const img = abs(image && !R.isVideo(image) ? image : '') || abs(S.og_image) || `${SITE}/assets/img/og-card.jpg`;
   return `<!doctype html>
-<html lang="en-IN" data-theme="${esc(R.THEMES[S.theme] ? S.theme : 'jade')}"${v ? ` data-v="${v}"` : ''}>
+<html lang="en-IN" data-theme="${esc(R.THEMES[S.theme] ? S.theme : 'genie')}"${v ? ` data-v="${v}"` : ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

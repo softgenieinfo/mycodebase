@@ -127,7 +127,7 @@ art("Agencies", "for-agencies", "violet", "megaphone", "software-for-agencies",
 def hexrgb(h): h = h.lstrip('#'); return tuple(int(h[i:i+2], 16) for i in (0, 2, 4))
 W, H = 1200, 630
 def cover(a):
-    d, m, l = (hexrgb(c) for c in ("#053a2a", "#0b6e4f", "#13a37a"))  # one brand colour
+    d, m, l = (hexrgb(c) for c in ("#072a2e", "#0f5257", "#e2560b"))  # one brand colour
     img = Image.new("RGB", (W, H)); px = img.load()
     for y in range(H):
         for x in range(W):

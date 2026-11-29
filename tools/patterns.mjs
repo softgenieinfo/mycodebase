@@ -6,7 +6,7 @@
 // its own variant (body data-pv, a hash of the slug made by render.js pv()).
 import fs from 'node:fs';
 const CSS = new URL('../assets/css/site.css', import.meta.url);
-const G = '#e8c45a', G2 = '#f3d77a';
+const G = '#f6a04d', G2 = '#ffc27a';
 const enc = (s) => `url("data:image/svg+xml,${encodeURIComponent(s).replace(/%2523/g, '%23')}")`;
 const fill = (w, h, body, color = G) => enc(`<svg xmlns='http://www.w3.org/2000/svg' width='100%' height='100%'><defs><pattern id='p' width='${w}' height='${h}' patternUnits='userSpaceOnUse'><g fill='none' stroke='${color}'>${body}</g></pattern></defs><rect width='100%' height='100%' fill='url(%23p)'/></svg>`);
 const dot = (x, y, r = 1.6, o = 0.5) => `<circle cx='${x}' cy='${y}' r='${r}' fill='${G2}' fill-opacity='${o}' stroke='none'/>`;
@@ -36,9 +36,9 @@ const P = {
   chev: [14, fill(28, 14, `<path stroke-opacity='.28' d='M0 12L14 3l14 9'/>`)],
 };
 // faint versions for the light page background under the banner
-const L = (k, w, h, body) => `--tx-${k}:${fill(w, h, body, '#0b6e4f')} 0 0/auto`;
+const L = (k, w, h, body) => `--tx-${k}:${fill(w, h, body, '#0f5257')} 0 0/auto`;
 const TEX = [
-  L('dots', 22, 22, `<circle cx='11' cy='11' r='1.2' fill='#0b6e4f' fill-opacity='.16' stroke='none'/>`),
+  L('dots', 22, 22, `<circle cx='11' cy='11' r='1.2' fill='#0f5257' fill-opacity='.16' stroke='none'/>`),
   L('grid', 36, 36, `<path stroke-opacity='.07' d='M0 .5H36M.5 0V36'/>`),
   L('ruled', 28, 28, `<path stroke-opacity='.08' d='M0 27.5H28'/>`),
   L('diag', 16, 16, `<path stroke-opacity='.06' d='M0 16L16 0'/>`),
@@ -46,7 +46,7 @@ const TEX = [
   L('cross', 30, 30, `<path stroke-opacity='.09' d='M15 11v8M11 15h8'/>`),
 ];
 
-const seam = (s) => `linear-gradient(90deg,var(--brand-dd),var(--brand-d) ${s},${G2} ${s},#c99a2e calc(${s} + .5%),var(--wine) calc(${s} + .5%),var(--wine-dd))`;
+const seam = (s) => `linear-gradient(90deg,var(--brand-dd),var(--brand-d) ${s},${G2} ${s},#e2560b calc(${s} + .5%),var(--wine) calc(${s} + .5%),var(--wine-dd))`;
 const pick = (k) => `--pt:${'var(--pt-' + k + ')'};--th:${P[k][0]}px`;
 
 // banner pattern per page type / variant

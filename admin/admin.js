@@ -159,7 +159,7 @@ function fieldHtml(f, v) {
     }
     case 'icon': return `<div class="fld"${full}><span>${esc(f.label)}</span><input type="hidden" name="${f.k}" value="${esc(v || '')}"><div class="icons" data-icons="${f.k}">${ICON_NAMES.map((n) => `<button type="button" data-ic="${n}" class="${n === v ? 'on' : ''}" title="${n}" aria-label="${n}">${ic(n)}</button>`).join('')}<button type="button" class="ic-up${/^(https?:|\/)/.test(v || '') ? ' on' : ''}" data-icup="${f.k}" title="Upload your own picture" aria-label="Upload your own icon picture">${/^(https?:|\/)/.test(v || '') ? `<img src="${esc(v)}" alt="">` : ic('img')}</button></div><small>Pick an icon, or upload your own small picture (square works best).</small></div>`;
     case 'rich': return `<div class="fld"${full}><span>${esc(f.label)}</span><div data-rte="${f.k}"></div>${help}</div>`;
-    case 'theme': return `<div class="fld"${full}><span>${esc(f.label)}</span><div class="themes" role="radiogroup" aria-label="Website theme">${Object.entries(THEMES).map(([k, t]) => `<label class="theme-opt"><input type="radio" name="${f.k}" value="${k}"${(v || 'jade') === k ? ' checked' : ''}><span class="tw" style="--a:${t.brand};--b:${t.accent};--c:${t.canvas}"><i></i><b>${esc(t.name)}</b><small>${esc(t.note)}</small></span></label>`).join('')}</div><small>One brand colour plus one accent across the whole website. Pages are never plain white.</small></div>`;
+    case 'theme': return `<div class="fld"${full}><span>${esc(f.label)}</span><div class="themes" role="radiogroup" aria-label="Website theme">${Object.entries(THEMES).map(([k, t]) => `<label class="theme-opt"><input type="radio" name="${f.k}" value="${k}"${(v || 'genie') === k ? ' checked' : ''}><span class="tw" style="--a:${t.brand};--b:${t.accent};--c:${t.canvas}"><i></i><b>${esc(t.name)}</b><small>${esc(t.note)}</small></span></label>`).join('')}</div><small>One brand colour plus one accent across the whole website. Pages are never plain white.</small></div>`;
     case 'datetime': return `<label class="fld"${full}><span>${esc(f.label)}</span><input class="in" type="datetime-local" name="${f.k}" value="${v ? toLocalDT(v) : ''}">${help}</label>`;
     case 'date': return `<label class="fld"${full}><span>${esc(f.label)}</span><input class="in" type="date" name="${f.k}" value="${esc(v || '')}">${help}</label>`;
     default: return `<label class="fld"${full}><span>${esc(f.label)}${cnt}</span><input class="in" type="${f.type === 'url' ? 'url' : f.type === 'email' ? 'email' : 'text'}" name="${f.k}" id="${id}" value="${esc(v ?? '')}"${req}${f.ph ? ` placeholder="${esc(f.ph)}"` : ''}>${help}</label>`;
@@ -212,7 +212,7 @@ function readFields(root, fields) {
   const o = {};
   for (const f of fields) {
     if (f.type === 'bool') o[f.k] = $(`[name="${f.k}"]`, root).checked;
-    else if (f.type === 'theme') o[f.k] = ($(`[name="${f.k}"]:checked`, root) || {}).value || 'jade';
+    else if (f.type === 'theme') o[f.k] = ($(`[name="${f.k}"]:checked`, root) || {}).value || 'genie';
     else if (f.type === 'lines') o[f.k] = $$(`[data-lines="${f.k}"] input`, root).map((i) => i.value.trim()).filter(Boolean);
     else if (f.type === 'number') o[f.k] = Number($(`[name="${f.k}"]`, root).value || 0);
     else if (f.type === 'rich') o[f.k] = sanitize(rtes.get(f.k).get());
