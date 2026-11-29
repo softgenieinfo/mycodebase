@@ -1,0 +1,8 @@
+# build output (Vercel builds it with: node build.mjs)
+public/
+.vercel/
+node_modules/
+# local-only material
+media-inbox/
+*.log
+.claude/
