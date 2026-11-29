@@ -16,8 +16,10 @@ const cfgTxt = fs.readFileSync(path.join(ROOT, 'assets/js/config.js'), 'utf8');
 const URL_ = cfgTxt.match(/url:\s*'([^']+)'/)[1];
 const ANON = cfgTxt.match(/anon:\s*'([^']+)'/)[1];
 const H = { apikey: ANON, Authorization: 'Bearer ' + ANON, 'Content-Type': 'application/json' };
-const rest = async (p) => { const r = await fetch(`${URL_}/rest/v1/${p}`, { headers: H }); if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); };
-const rpc = async (f, b = {}) => { const r = await fetch(`${URL_}/rest/v1/rpc/${f}`, { method: 'POST', headers: H, body: JSON.stringify(b) }); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); };
+// retry network hiccups (3 tries) so a flaky connection never ships a half build
+const retry = async (fn, label) => { let e; for (let i = 0; i < 3; i++) { try { return await fn(); } catch (x) { e = x; await new Promise((r) => setTimeout(r, 1500 * (i + 1))); } } throw new Error(label + ': ' + (e && e.message)); };
+const rest = (p) => retry(async () => { const r = await fetch(`${URL_}/rest/v1/${p}`, { headers: H }); if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); }, p);
+const rpc = (f, b = {}) => retry(async () => { const r = await fetch(`${URL_}/rest/v1/rpc/${f}`, { method: 'POST', headers: H, body: JSON.stringify(b) }); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); }, f);
 
 // ---- data ----
 const B = await rpc('site_bundle');
@@ -41,7 +43,8 @@ const V = { css: hash('assets/css/site.css'), js: hash('assets/js/site.js') + ha
 // ---- layout ----
 const sprite = R.sprite();
 function head({ title, desc, url, image, type = 'website', ld = '', v = '' }) {
-  const img = image || `${SITE}/assets/img/og-card.jpg`;
+  const abs = (u) => (u && u.startsWith('/') ? SITE + u : u);
+  const img = abs(image && !R.isVideo(image) ? image : '') || abs(S.og_image) || `${SITE}/assets/img/og-card.jpg`;
   return `<!doctype html>
 <html lang="en-IN"${v ? ` data-v="${v}"` : ''}>
 <head>
@@ -171,7 +174,7 @@ ${header()}
 <section class="hero">
   <div class="wrap hero-grid">
     <div id="heroText">${R.heroText(S)}</div>
-    <div class="hero-visual" aria-hidden="true">
+    <div class="hero-visual" id="heroVisual" aria-hidden="true"${S.hero_media ? ` data-hm="${esc(S.hero_media)}"` : ''}>${S.hero_media ? R.heroMedia(S.hero_media) : `
       <div class="console">
         <div class="console-top"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span>softgenie / your-project</span></div>
         <div class="console-body" id="build">
@@ -186,7 +189,7 @@ ${header()}
         <div class="console-foot"><b id="buildTxt">Building your product…</b><span class="bar"><i id="buildBar"></i></span></div>
       </div>
       <div class="float-card fc-1"><span class="ic">${R.icon('bolt')}</span><span><b>Fast by design</b>Lightweight pages</span></div>
-      <div class="float-card fc-2"><span class="ic">${R.icon('chat')}</span><span><b>New lead</b>via WhatsApp</span></div>
+      <div class="float-card fc-2"><span class="ic">${R.icon('chat')}</span><span><b>New lead</b>via WhatsApp</span></div>`}
     </div>
   </div>
 </section>
@@ -195,6 +198,13 @@ ${header()}
   <p id="indTitle">${esc(S.industries_title || 'Built for growing businesses')}</p>
   <div class="strip-mask" id="indList">${R.industries(B.industries)}</div>
 </div>
+
+<section class="sec-sm" id="offers"${S.show_offers !== false && (B.offers || []).some((o) => o.placement === 'home') ? '' : ' hidden'}>
+  <div class="wrap">
+    <div class="sec-head rv" style="margin-bottom:24px"><div><span class="eyebrow">Offers</span><h2 id="offersTitle" style="margin-bottom:0">${esc(S.offers_title || 'Offers running now')}</h2></div></div>
+    <div class="offer-grid" id="offerList">${(B.offers || []).filter((o) => o.placement === 'home').map(R.offerCard).join('')}</div>
+  </div>
+</section>
 
 <section class="sec band" id="services">
   <div class="wrap">
@@ -205,6 +215,8 @@ ${header()}
     <div class="svc-grid" id="svcList">${R.serviceCards(B.services)}</div>
   </div>
 </section>
+
+<div class="wrap offer-banners" id="offerBanners"${S.show_offers !== false && (B.offers || []).some((o) => o.placement === 'banner') ? '' : ' hidden'}>${(B.offers || []).filter((o) => o.placement === 'banner').map(R.offerBanner).join('')}</div>
 
 <section class="sec sec-lazy" id="ai">
   <div class="wrap ai-grid">
@@ -300,6 +312,7 @@ ${header()}
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><b>Services</b></nav>
   <h1>Everything you need to grow online.</h1>
   <p class="lead">Pick a service to see what's included, timelines and prices.</p>
+  <div id="pageBanner" data-key="services_banner" data-u="${esc(S.services_banner || '')}">${R.banner(S.services_banner, 'Softgenie services')}</div>
 </div></section>
 <section class="sec band" style="padding-top:64px"><div class="wrap"><div class="svc-grid" id="svcAll">${R.serviceCards(B.services)}</div></div></section>
 <div style="height:96px"></div>
@@ -328,6 +341,7 @@ ${header()}
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><b>Blog</b></nav>
   <h1>The Softgenie Blog</h1>
   <p class="lead">Practical guides on websites, apps, AI and automation for growing businesses.</p>
+  <div id="pageBanner" data-key="blog_banner" data-u="${esc(S.blog_banner || '')}">${R.banner(S.blog_banner, 'Softgenie blog')}</div>
   <div class="blog-tools"><div class="cats" id="cats"></div><label class="search">${R.icon('search')}<input id="q" type="search" placeholder="Search articles" aria-label="Search articles"></label></div>
 </div></section>
 <section class="sec-sm" style="padding-top:0"><div class="wrap">

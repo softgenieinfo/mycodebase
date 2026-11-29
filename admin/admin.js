@@ -41,11 +41,22 @@ d.body.insertAdjacentHTML('afterbegin', sprite() + `<svg width="0" height="0" st
 
 /* =================== UI helpers =================== */
 const toastBox = d.body.appendChild(Object.assign(d.createElement('div'), { className: 'toasts' }));
-function toast(msg, type = '', onclick) {
+function toast(msg, type = '', onclick, action) {
   const t = d.createElement('div'); t.className = 'toast ' + type; t.textContent = msg; t.setAttribute('role', 'status');
   if (onclick) t.addEventListener('click', onclick);
-  toastBox.appendChild(t); setTimeout(() => t.remove(), type === 'lead' ? 8000 : 3200);
+  if (action) { const b = d.createElement('button'); b.type = 'button'; b.className = 'toast-act'; b.textContent = action.label; b.onclick = (e) => { e.stopPropagation(); t.remove(); action.fn(); }; t.appendChild(b); }
+  toastBox.appendChild(t); setTimeout(() => t.remove(), action ? 7000 : type === 'lead' ? 8000 : 3200);
 }
+// save one field of one row, with Undo in the message
+async function saveField(table, id, patch, old, label, after) {
+  const { error } = await sb.from(table).update(patch).eq('id', id);
+  if (error) { toast(errMsg(error), 'err'); return false; }
+  toast(`${label} saved`, 'ok', null, { label: 'Undo', fn: async () => { const r = await sb.from(table).update(old).eq('id', id); if (r.error) toast(errMsg(r.error), 'err'); else { toast('Change undone', 'ok'); after && after(old); } } });
+  return true;
+}
+const flash = (el, ok = true) => { el.classList.remove('saved', 'failed'); void el.offsetWidth; el.classList.add(ok ? 'saved' : 'failed'); };
+const isVideo = (u) => /\.(mp4|webm)(\?|#|$)/i.test(String(u || ''));
+const mediaThumb = (u, cls = 'thumb') => (u ? (isVideo(u) ? `<video class="${cls}" src="${esc(u)}#t=0.5" muted playsinline preload="metadata"></video>` : `<img class="${cls}" src="${esc(u)}" alt="" loading="lazy">`) : `<span class="${cls} empty-thumb"></span>`);
 const errMsg = (e) => (e && (e.message || e.error_description)) || 'Something went wrong';
 function scrim(onClick) { const s = d.body.appendChild(Object.assign(d.createElement('div'), { className: 'scrim' })); requestAnimationFrame(() => s.classList.add('show')); s.addEventListener('click', onClick); return s; }
 function confirmBox(title, text, ok = 'Delete', danger = true) {
@@ -86,7 +97,10 @@ const loading = () => '<div class="load"><div class="spin"></div></div>';
 /* =================== images =================== */
 async function uploadImage(file, maxW = 1600) {
   if (!file) return null;
-  if (file.size > 15 * 1024 * 1024) throw new Error('Image is larger than 15 MB');
+  if (/^video\//.test(file.type)) {
+    if (!/^video\/(mp4|webm)$/.test(file.type)) throw new Error('Please use an MP4 or WebM video');
+    if (file.size > 50 * 1024 * 1024) throw new Error('Video is larger than 50 MB. Shorter or compressed clips load faster.');
+  } else if (file.size > 15 * 1024 * 1024) throw new Error('Image is larger than 15 MB');
   let blob = file, ext = (file.name.split('.').pop() || 'jpg').toLowerCase(), type = file.type;
   if (/^image\/(jpeg|png|webp)$/.test(file.type)) {
     const bmp = await createImageBitmap(file);
@@ -139,8 +153,11 @@ function fieldHtml(f, v) {
     case 'select': return `<label class="fld"${full}><span>${esc(f.label)}</span><select class="sel" name="${f.k}">${f.opts.map((o) => { const [val, lab] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(val)}"${String(v) === String(val) ? ' selected' : ''}>${esc(lab)}</option>`; }).join('')}</select>${help}</label>`;
     case 'number': return `<label class="fld"${full}><span>${esc(f.label)}</span><input class="in" type="number" name="${f.k}" value="${esc(v ?? 0)}"${f.min != null ? ` min="${f.min}"` : ''}${f.maxv != null ? ` max="${f.maxv}"` : ''}>${help}</label>`;
     case 'lines': return `<div class="fld"${full}><span>${esc(f.label)}</span><div class="lines" data-lines="${f.k}">${(v || []).map((x) => lineRow(x)).join('')}</div><button type="button" class="btn sm" data-addline="${f.k}">${ic('plus')} Add line</button>${help}</div>`;
-    case 'image': return `<div class="fld img-pick"${full}><span>${esc(f.label)}</span><div class="pv${v ? ' has' : ''}" data-img="${f.k}" style="${v ? `background-image:url('${esc(v)}')` : ''}">${v ? '' : 'Click to upload'}</div><input type="hidden" name="${f.k}" value="${esc(v || '')}"><div class="r"><button type="button" class="btn sm" data-imgup="${f.k}">${ic('img')} Upload</button><button type="button" class="btn sm" data-imgurl="${f.k}">Paste URL</button>${v ? `<button type="button" class="btn sm dan" data-imgclr="${f.k}">Remove</button>` : ''}</div>${help}</div>`;
-    case 'icon': return `<div class="fld"${full}><span>${esc(f.label)}</span><input type="hidden" name="${f.k}" value="${esc(v || '')}"><div class="icons" data-icons="${f.k}">${ICON_NAMES.map((n) => `<button type="button" data-ic="${n}" class="${n === v ? 'on' : ''}" title="${n}">${ic(n)}</button>`).join('')}</div></div>`;
+    case 'image': case 'media': {
+      const vid = f.type === 'media';
+      return `<div class="fld img-pick"${full}><span>${esc(f.label)}</span><div class="pv${v ? ' has' : ''}" data-img="${f.k}" data-accept="${vid ? 'image/*,video/mp4,video/webm' : 'image/*'}" tabindex="0" role="button" aria-label="Upload ${esc(f.label)}">${pvInner(v, vid)}</div><input type="hidden" name="${f.k}" value="${esc(v || '')}"><div class="r"><button type="button" class="btn sm" data-imgup="${f.k}">${ic('img')} ${vid ? 'Upload picture or video' : 'Upload picture'}</button><button type="button" class="btn sm" data-imgurl="${f.k}">Paste link</button><button type="button" class="btn sm dan" data-imgclr="${f.k}"${v ? '' : ' hidden'}>Remove</button></div><div class="up-bar" hidden><i></i></div>${help || `<small>${vid ? 'Pictures are resized to fast WebP. Videos: MP4 or WebM, up to 50 MB — they play muted, looping and only while on screen.' : 'Pictures are resized and converted to fast WebP automatically.'} You can also drop a file here.</small>`}</div>`;
+    }
+    case 'icon': return `<div class="fld"${full}><span>${esc(f.label)}</span><input type="hidden" name="${f.k}" value="${esc(v || '')}"><div class="icons" data-icons="${f.k}">${ICON_NAMES.map((n) => `<button type="button" data-ic="${n}" class="${n === v ? 'on' : ''}" title="${n}" aria-label="${n}">${ic(n)}</button>`).join('')}<button type="button" class="ic-up${/^(https?:|\/)/.test(v || '') ? ' on' : ''}" data-icup="${f.k}" title="Upload your own picture" aria-label="Upload your own icon picture">${/^(https?:|\/)/.test(v || '') ? `<img src="${esc(v)}" alt="">` : ic('img')}</button></div><small>Pick an icon, or upload your own small picture (square works best).</small></div>`;
     case 'rich': return `<div class="fld"${full}><span>${esc(f.label)}</span><div data-rte="${f.k}"></div>${help}</div>`;
     case 'datetime': return `<label class="fld"${full}><span>${esc(f.label)}</span><input class="in" type="datetime-local" name="${f.k}" value="${v ? toLocalDT(v) : ''}">${help}</label>`;
     case 'date': return `<label class="fld"${full}><span>${esc(f.label)}</span><input class="in" type="date" name="${f.k}" value="${esc(v || '')}">${help}</label>`;
@@ -156,22 +173,39 @@ function bindFields(root) {
     if (t.dataset.addline) { $(`[data-lines="${t.dataset.addline}"]`, root).insertAdjacentHTML('beforeend', lineRow()); $(`[data-lines="${t.dataset.addline}"] .ln:last-child input`, root).focus(); drawerDirty = true; }
     if (t.hasAttribute('data-delline')) { t.closest('.ln').remove(); drawerDirty = true; }
     if (t.dataset.ic) { const box = t.closest('[data-icons]'); $$('button', box).forEach((b) => b.classList.toggle('on', b === t)); $(`[name="${box.dataset.icons}"]`, root).value = t.dataset.ic; drawerDirty = true; }
-    const key = t.dataset.imgup || t.dataset.img;
-    if (key) {
-      const [file] = await pickFile(); if (!file) return;
-      const pv = $(`[data-img="${key}"]`, root); pv.textContent = 'Uploading…';
-      try { setImg(root, key, await uploadImage(file)); toast('Image uploaded', 'ok'); } catch (err) { pv.textContent = 'Upload failed'; toast(errMsg(err), 'err'); }
+    if (t.dataset.icup) {
+      const [file] = await pickFile('image/*'); if (!file) return; const box = t.closest('[data-icons]');
+      try { toast('Uploading…'); const url = await uploadImage(file, 256); $(`[name="${t.dataset.icup}"]`, root).value = url; $$('button', box).forEach((b) => b.classList.toggle('on', b === t)); t.innerHTML = `<img src="${esc(url)}" alt="">`; drawerDirty = true; toast('Icon picture uploaded', 'ok'); } catch (err) { toast(errMsg(err), 'err'); }
     }
-    if (t.dataset.imgurl) { const u = prompt('Paste the image address (https://…)'); if (u && /^https:\/\//.test(u)) setImg(root, t.dataset.imgurl, u); }
+    const key = t.dataset.imgup || t.dataset.img;
+    if (key) { const pv = $(`[data-img="${key}"]`, root); const [file] = await pickFile(pv.dataset.accept); if (file) await doUpload(root, key, file); }
+    if (t.dataset.imgurl) { const u = prompt('Paste the picture or video link (https://…)'); if (u && /^https:\/\//.test(u.trim())) setImg(root, t.dataset.imgurl, u.trim()); else if (u) toast('The link must start with https://', 'err'); }
     if (t.dataset.imgclr) setImg(root, t.dataset.imgclr, '');
   });
+  root.addEventListener('keydown', (e) => { const pv = e.target.closest && e.target.closest('[data-img]'); if (pv && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pv.click(); } });
+  root.addEventListener('dragover', (e) => { const pv = e.target.closest('[data-img]'); if (pv) { e.preventDefault(); pv.classList.add('drop'); } });
+  root.addEventListener('dragleave', (e) => { const pv = e.target.closest('[data-img]'); if (pv) pv.classList.remove('drop'); });
+  root.addEventListener('drop', async (e) => { const pv = e.target.closest('[data-img]'); if (!pv) return; e.preventDefault(); pv.classList.remove('drop'); const file = e.dataTransfer.files[0]; if (!file) return; if (/^video/.test(file.type) && !pv.dataset.accept.includes('video')) return toast('This place takes pictures only', 'err'); await doUpload(root, pv.dataset.img, file); });
   root.addEventListener('input', (e) => { const n = e.target.name; const c = n && $(`[data-cnt="${n}"]`, root); if (c) updCnt(c, e.target.value); });
   $$('[data-cnt]', root).forEach((c) => { const i = $(`[name="${c.dataset.cnt}"]`, root); if (i) updCnt(c, i.value); });
 }
 function updCnt(c, v) { const m = +c.dataset.max; c.textContent = `${v.length}/${m}`; c.classList.toggle('over', v.length > m); }
+function pvInner(u, vid) {
+  if (!u) return `<span class="pv-empty">${ic('img')}<b>${vid ? 'Click or drop a picture or video' : 'Click or drop a picture'}</b></span>`;
+  return isVideo(u) ? `<video src="${esc(u)}" muted loop autoplay playsinline preload="metadata"></video><span class="pv-tag">Video</span>` : `<img src="${esc(u)}" alt="">`;
+}
+async function doUpload(root, key, file) {
+  const pv = $(`[data-img="${key}"]`, root), bar = pv.parentElement.querySelector('.up-bar');
+  pv.classList.add('busy'); if (bar) { bar.hidden = false; bar.firstElementChild.style.width = '15%'; }
+  let p = 15; const tick = setInterval(() => { p = Math.min(90, p + (/^video/.test(file.type) ? 3 : 12)); if (bar) bar.firstElementChild.style.width = p + '%'; }, 300);
+  try { const url = await uploadImage(file); setImg(root, key, url); toast(/^video/.test(file.type) ? 'Video uploaded' : 'Picture uploaded', 'ok'); }
+  catch (err) { toast(errMsg(err), 'err'); }
+  clearInterval(tick); pv.classList.remove('busy'); if (bar) { bar.firstElementChild.style.width = '100%'; setTimeout(() => (bar.hidden = true), 400); }
+}
 function setImg(root, key, url) {
   $(`[name="${key}"]`, root).value = url; drawerDirty = true;
-  const pv = $(`[data-img="${key}"]`, root); pv.style.backgroundImage = url ? `url('${url}')` : ''; pv.classList.toggle('has', !!url); pv.textContent = url ? '' : 'Click to upload';
+  const pv = $(`[data-img="${key}"]`, root); pv.innerHTML = pvInner(url, (pv.dataset.accept || '').includes('video')); pv.classList.toggle('has', !!url);
+  const clr = pv.parentElement.querySelector('[data-imgclr]'); if (clr) clr.hidden = !url;
 }
 function readFields(root, fields) {
   const o = {};
@@ -227,17 +261,25 @@ const restoreSel = (r) => { if (!r) return; const s = getSelection(); s.removeAl
 const vis = { k: 'visible', label: 'Show on website', type: 'bool' };
 const COL = {
   services: { title: 'Services', one: 'service', icon: 'web', label: 'title', desc: 'Each service gets its own clickable page at /services/<slug>.',
-    fields: [{ k: 'title', label: 'Title', req: 1 }, { k: 'slug', label: 'Page address (slug)', help: 'softgenie.in/services/this-text', slugFrom: 'title' }, { k: 'icon', label: 'Icon', type: 'icon', full: 1 }, { k: 'summary', label: 'Short summary (card text)', type: 'textarea', rows: 3, full: 1, max: 220 }, { k: 'features', label: 'Key points (card bullets)', type: 'lines', full: 1 }, { k: 'price_from', label: 'Starting price', ph: '₹18,000' }, { k: 'timeline', label: 'Timeline', ph: '7–14 days' }, { k: 'cover_url', label: 'Cover picture', type: 'image', full: 1 }, { k: 'body', label: 'Full page content', type: 'rich', full: 1 }, { k: 'seo_title', label: 'Google title', max: 60 }, { k: 'seo_desc', label: 'Google description', type: 'textarea', rows: 2, max: 160 }, { k: 'featured', label: 'Featured', type: 'bool' }, vis],
+    fields: [{ k: 'title', label: 'Title', req: 1 }, { k: 'slug', label: 'Page address (slug)', help: 'softgenie.in/services/this-text', slugFrom: 'title' }, { k: 'icon', label: 'Icon', type: 'icon', full: 1 }, { k: 'summary', label: 'Short summary (card text)', type: 'textarea', rows: 3, full: 1, max: 220 }, { k: 'features', label: 'Key points (card bullets)', type: 'lines', full: 1 }, { k: 'price_from', label: 'Starting price', ph: '₹18,000' }, { k: 'timeline', label: 'Timeline', ph: '7–14 days' }, { k: 'cover_url', label: 'Banner on the service page (picture or video)', type: 'media', full: 1 }, { k: 'body', label: 'Full page content', type: 'rich', full: 1 }, { k: 'seo_title', label: 'Google title', max: 60 }, { k: 'seo_desc', label: 'Google description', type: 'textarea', rows: 2, max: 160 }, { k: 'featured', label: 'Featured', type: 'bool' }, vis],
     cols: [['title', 'Service'], ['price_from', 'From'], ['timeline', 'Timeline', 'hm']], view: (r) => `/services/${r.slug}` },
   packages: { title: 'Packages & pricing', one: 'package', icon: 'tag', label: 'name',
     fields: [{ k: 'name', label: 'Package name', req: 1 }, { k: 'grp', label: 'Group', type: 'select', opts: [['project', 'Project package'], ['retainer', 'Retainer / add-on'], ['terms', 'Payment terms']] }, { k: 'audience', label: 'Ideal for' }, { k: 'price', label: 'Price', ph: '₹18,000 – ₹35,000' }, { k: 'timeline', label: 'Timeline / period' }, { k: 'tagline', label: 'Bottom label', ph: 'Best for growth' }, { k: 'features', label: 'What is included', type: 'lines', full: 1 }, { k: 'service_slug', label: 'Show on service page', type: 'select', optsFrom: 'services' }, { k: 'highlight', label: 'Highlight as “Most asked”', type: 'bool' }, vis],
     cols: [['name', 'Package'], ['price', 'Price'], ['grp', 'Group', 'hm']] },
   projects: { title: 'Live demos / portfolio', one: 'project', icon: 'box', label: 'title',
-    fields: [{ k: 'title', label: 'Project name', req: 1 }, { k: 'category', label: 'Category', ph: 'E-commerce · ERP' }, { k: 'url', label: 'Live link', type: 'url', ph: 'https://' }, { k: 'theme', label: 'Card colour (when no picture)', type: 'select', opts: [['s1', 'Blue'], ['s2', 'Amber'], ['s3', 'Blue → amber'], ['s4', 'Slate']] }, { k: 'summary', label: 'Short description', type: 'textarea', rows: 3, full: 1, max: 140 }, { k: 'cover_url', label: 'Screenshot / picture', type: 'image', full: 1 }, vis],
+    fields: [{ k: 'title', label: 'Project name', req: 1 }, { k: 'category', label: 'Category', ph: 'E-commerce · ERP' }, { k: 'url', label: 'Live link', type: 'url', ph: 'https://' }, { k: 'theme', label: 'Card colour (when no picture)', type: 'select', opts: [['s1', 'Blue'], ['s2', 'Amber'], ['s3', 'Blue → amber'], ['s4', 'Slate']] }, { k: 'summary', label: 'Short description', type: 'textarea', rows: 3, full: 1, max: 140 }, { k: 'cover_url', label: 'Screenshot, picture or short video', type: 'media', full: 1 }, vis],
     cols: [['title', 'Project'], ['category', 'Category', 'hm'], ['url', 'Link', 'hm']] },
   testimonials: { title: 'Testimonials', one: 'testimonial', icon: 'quote', label: 'name', desc: 'Only add real client words. The section hides itself when empty.',
     fields: [{ k: 'name', label: 'Client name', req: 1 }, { k: 'role', label: 'Role / company' }, { k: 'quote', label: 'What they said', type: 'textarea', full: 1, req: 1 }, { k: 'rating', label: 'Stars (1–5)', type: 'number', min: 1, maxv: 5 }, { k: 'photo_url', label: 'Photo', type: 'image', full: 1 }, vis],
     cols: [['name', 'Client'], ['role', 'Role', 'hm'], ['rating', 'Stars']], defaults: { rating: 5 } },
+  offers: { title: 'Offers & ads', one: 'offer', icon: 'megaphone', label: 'title', desc: 'Picture, video or banner ads. Each shows only while switched on and inside its dates. The whole ad is clickable; clicks are counted.',
+    fields: [{ k: 'title', label: 'Headline', req: 1, full: 1, max: 70 }, { k: 'badge', label: 'Badge', ph: '20% OFF' }, { k: 'code', label: 'Coupon code (optional)', ph: 'DIWALI20' }, { k: 'body', label: 'Short text', type: 'textarea', rows: 3, full: 1, max: 180 },
+      { k: 'placement', label: 'Where it shows', type: 'select', opts: [['home', 'Home page — offer cards'], ['banner', 'Home page — wide banner'], ['popup', 'Pop-up ad (once per visit)'], ['strip', 'Thin strip on every page']] },
+      { k: 'theme', label: 'Colour', type: 'select', opts: [['magenta', 'Magenta'], ['amber', 'Amber'], ['coral', 'Coral'], ['violet', 'Violet'], ['teal', 'Teal'], ['blue', 'Blue'], ['emerald', 'Emerald'], ['indigo', 'Indigo']] },
+      { k: 'media_url', label: 'Picture, banner or video', type: 'media', full: 1, help: 'Banner: wide 1600×600 works best. Video: MP4/WebM, short (5–15 s) and under 10 MB loads fastest; it plays muted and looping.' },
+      { k: 'cta_label', label: 'Button text', ph: 'Claim offer' }, { k: 'cta_url', label: 'Button link', ph: '#contact or /services/ai-solutions or https://…' },
+      { k: 'starts_at', label: 'Starts (optional)', type: 'datetime' }, { k: 'ends_at', label: 'Ends (optional — shows a countdown)', type: 'datetime' }, vis],
+    cols: [['title', 'Offer'], ['placement', 'Where'], ['badge', 'Badge', 'hm'], ['ends_at', 'Ends'], ['clicks', 'Clicks', '', 'ro']], defaults: { placement: 'home', theme: 'magenta', cta_label: 'Claim offer', cta_url: '#contact' }, view: () => '/' },
   faqs: { title: 'FAQs', one: 'question', icon: 'help', label: 'question',
     fields: [{ k: 'question', label: 'Question', req: 1, full: 1 }, { k: 'answer', label: 'Answer', type: 'textarea', rows: 5, full: 1, req: 1 }, vis], cols: [['question', 'Question']] },
   steps: { title: 'Process steps', one: 'step', icon: 'steps', label: 'title',
@@ -260,28 +302,77 @@ async function pageCollection(key) {
   const cfg = COL[key];
   const box = $('#content');
   box.innerHTML = `<div class="ph"><div><h1>${esc(cfg.title)}</h1>${cfg.desc ? `<p>${esc(cfg.desc)}</p>` : ''}</div><div class="acts">${cfg.settingsLink && isManager() ? `<a class="btn" href="#/settings">${ic('cog')} Heading, speed &amp; show/hide</a>` : ''}<a class="btn" href="/${key === 'categories' ? 'blog' : ''}" target="_blank">${ic('ext')} View site</a><button class="btn pri" id="addBtn">${ic('plus')} Add ${esc(cfg.one)}</button></div></div>
-  <div class="bar"><label class="search">${ic('search')}<input id="q" placeholder="Search ${esc(cfg.title.toLowerCase())}"></label><span class="sp"></span><span class="muted sm" id="cnt"></span></div>
+  <div class="bar"><div class="seg" id="mode" role="tablist" aria-label="View"><button data-m="0">${ic('list')} List</button><button data-m="1">${ic('pen')} Quick edit</button></div><label class="search">${ic('search')}<input id="q" placeholder="Search ${esc(cfg.title.toLowerCase())}" aria-label="Search"></label><span class="sp"></span><span class="muted sm" id="cnt"></span></div>
+  <p class="muted sm" id="qhint" hidden>Quick edit: change any cell and it saves on its own when you leave the box (Enter jumps to the next row). Every save shows an Undo.</p>
   <div class="tbl-wrap" id="list">${loading()}</div>`;
-  let rows = [];
+  let rows = [], quick = localStorage.getItem('sg_quick_' + key) === '1';
+  const fieldOf = (k) => cfg.fields.find((f) => f.k === k) || { k, type: 'text' };
+  const imgField = cfg.fields.find((f) => f.type === 'image' || f.type === 'media');
   const load = async () => { const { data, error } = await sb.from(key).select('*').order('sort').order(cfg.label); if (error) { toast(errMsg(error), 'err'); return; } rows = data; draw(); };
+  const cellEditor = (r, c) => {
+    const f = fieldOf(c[0]), v = r[c[0]];
+    if (c[3] === 'ro') return `<span class="ro">${esc(v ?? 0)}</span>`;
+    if (f.type === 'datetime') return `<input class="cell" type="datetime-local" data-k="${f.k}" value="${v ? toLocalDT(v) : ''}" aria-label="${esc(c[1])}">`;
+    if (f.type === 'select' && f.opts) return `<select class="cell" data-k="${f.k}" aria-label="${esc(c[1])}">${f.opts.map((o) => { const [val, lab] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(val)}"${String(v) === String(val) ? ' selected' : ''}>${esc(lab)}</option>`; }).join('')}</select>`;
+    if (f.type === 'number') return `<input class="cell" type="number" data-k="${f.k}" value="${esc(v ?? 0)}" aria-label="${esc(c[1])}">`;
+    if (f.type === 'lines') return `<input class="cell" data-k="${f.k}" data-lines="1" value="${esc((v || []).join(', '))}" aria-label="${esc(c[1])} (comma separated)">`;
+    return `<input class="cell" data-k="${f.k}" value="${esc(v ?? '')}" aria-label="${esc(c[1])}">`;
+  };
   const draw = () => {
+    $$('#mode button').forEach((b) => b.classList.toggle('on', (b.dataset.m === '1') === quick));
+    $('#qhint').hidden = !quick;
     const q = $('#q').value.trim().toLowerCase();
     const list = q ? rows.filter((r) => JSON.stringify(r).toLowerCase().includes(q)) : rows;
     $('#cnt').textContent = `${list.length} item${list.length === 1 ? '' : 's'}`;
-    if (!list.length) { $('#list').innerHTML = `<div class="empty">Nothing here yet. <a href="#" data-add style="color:var(--blue);font-weight:600">Add the first ${esc(cfg.one)}</a>.</div>`; return; }
-    $('#list').innerHTML = `<table class="tbl"><thead><tr><th style="width:44px">Order</th>${cfg.cols.map((c) => `<th class="${c[2] || ''}">${esc(c[1])}</th>`).join('')}${cfg.noVis ? '' : '<th>Visible</th>'}<th></th></tr></thead><tbody>${list.map((r) => `<tr data-id="${r.id}">
-      <td><span class="sort-btns"><button data-mv="-1" aria-label="Move up">▲</button><button data-mv="1" aria-label="Move down">▼</button></span></td>
-      ${cfg.cols.map((c, i) => `<td class="${i === 0 ? 't clip' : 'clip'} ${c[2] || ''}">${c[0] === 'kind' ? `<span class="badge">${esc(r[c[0]])}</span>` : esc(Array.isArray(r[c[0]]) ? r[c[0]].join(', ') : r[c[0]])}</td>`).join('')}
-      ${cfg.noVis ? '' : `<td><label class="sw" onclick="event.stopPropagation()"><input type="checkbox" data-vis${r.visible ? ' checked' : ''}><i></i></label></td>`}
-      <td class="acts">${cfg.view ? `<a class="btn ic ghost" href="${esc(cfg.view(r))}" target="_blank" title="Open on website" onclick="event.stopPropagation()">${ic('ext')}</a>` : ''}<button class="btn ic ghost" data-dup title="Duplicate">${ic('copy')}</button><button class="btn ic ghost" data-del title="Delete">${ic('trash')}</button></td></tr>`).join('')}</tbody></table>`;
+    if (!list.length) { $('#list').innerHTML = `<div class="empty">Nothing here yet. <a href="#" data-add style="font-weight:600">Add the first ${esc(cfg.one)}</a>.</div>`; return; }
+    $('#list').innerHTML = `<table class="tbl${quick ? ' quick' : ''}"><thead><tr><th style="width:44px">Order</th>${imgField ? '<th class="hm" style="width:64px">Media</th>' : ''}${cfg.cols.map((c) => `<th class="${quick ? '' : c[2] || ''}">${esc(c[1])}</th>`).join('')}${cfg.noVis ? '' : '<th>Visible</th>'}<th></th></tr></thead><tbody>${list.map((r) => `<tr data-id="${r.id}">
+      <td data-label="Order"><span class="sort-btns"><button data-mv="-1" aria-label="Move up">▲</button><button data-mv="1" aria-label="Move down">▼</button></span></td>
+      ${imgField ? `<td class="${quick ? '' : 'hm'}${r[imgField.k] ? ' has-media' : ''}" data-label="Media"><button class="thumb-btn" data-thumb="${imgField.k}" title="${quick ? 'Upload a new picture' + (imgField.type === 'media' ? ' or video' : '') : 'Open'}" aria-label="Change ${esc(imgField.label)}">${mediaThumb(r[imgField.k])}</button></td>` : ''}
+      ${cfg.cols.map((c, i) => quick ? `<td data-label="${esc(c[1])}">${cellEditor(r, c)}</td>` : `<td class="${i === 0 ? 't clip' : 'clip'} ${c[2] || ''}" data-label="${esc(c[1])}">${c[0] === 'kind' || c[0] === 'placement' ? `<span class="badge">${esc(r[c[0]])}</span>` : /_at$/.test(c[0]) ? (r[c[0]] ? `<span class="${new Date(r[c[0]]) < new Date() ? 'badge b-lost' : ''}">${fmtDT(r[c[0]])}</span>` : '<span class="muted">—</span>') : esc(Array.isArray(r[c[0]]) ? r[c[0]].join(', ') : r[c[0]])}</td>`).join('')}
+      ${cfg.noVis ? '' : `<td data-label="Visible"><label class="sw" onclick="event.stopPropagation()"><input type="checkbox" data-vis${r.visible ? ' checked' : ''} aria-label="Show on website"><i></i></label></td>`}
+      <td class="acts"><button class="btn ic ghost" data-open title="Edit everything" aria-label="Edit">${ic('pen')}</button>${cfg.view ? `<a class="btn ic ghost" href="${esc(cfg.view(r))}" target="_blank" title="Open on website" aria-label="Open on website" onclick="event.stopPropagation()">${ic('ext')}</a>` : ''}<button class="btn ic ghost" data-dup title="Duplicate" aria-label="Duplicate">${ic('copy')}</button><button class="btn ic ghost" data-del title="Delete" aria-label="Delete">${ic('trash')}</button></td></tr>`).join('')}</tbody></table>`;
   };
   $('#q').addEventListener('input', draw);
+  $('#mode').onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b) return; quick = b.dataset.m === '1'; localStorage.setItem('sg_quick_' + key, quick ? '1' : '0'); draw(); };
+  // quick edit: save a cell when it changes
+  $('#list').addEventListener('change', async (e) => {
+    const el = e.target.closest('.cell'); if (!el) return;
+    const tr = el.closest('tr[data-id]'); const r = rows.find((x) => x.id === tr.dataset.id); const k = el.dataset.k; const f = fieldOf(k);
+    let v = el.value;
+    if (f.type === 'number') v = Number(v || 0);
+    if (f.type === 'datetime') v = v ? new Date(v).toISOString() : null;
+    if (el.dataset.lines) v = v.split(',').map((s) => s.trim()).filter(Boolean);
+    if (f.slugFrom || k === 'slug') v = slugify(v);
+    if (f.req && !v) { toast(`“${f.label}” can’t be empty`, 'err'); el.value = r[k] ?? ''; flash(el, false); return; }
+    if (JSON.stringify(v) === JSON.stringify(r[k])) return;
+    const old = { [k]: r[k] };
+    el.disabled = true;
+    const ok = await saveField(key, r.id, { [k]: v }, old, f.label || k, (o) => { r[k] = o[k]; draw(); });
+    el.disabled = false;
+    if (ok) { r[k] = v; flash(el, true); } else { el.value = Array.isArray(r[k]) ? r[k].join(', ') : r[k] ?? ''; flash(el, false); }
+  });
+  $('#list').addEventListener('keydown', (e) => {
+    const el = e.target.closest('.cell'); if (!el || e.key !== 'Enter' || el.tagName === 'SELECT') return;
+    e.preventDefault(); const td = el.closest('td'), idx = [...td.parentElement.children].indexOf(td);
+    const next = td.parentElement.nextElementSibling; el.blur();
+    if (next) { const n = next.children[idx] && next.children[idx].querySelector('.cell'); if (n) { n.focus(); n.select && n.select(); } }
+  });
   const add = () => edit(null);
   $('#addBtn').onclick = add;
   $('#list').addEventListener('click', async (e) => {
     if (e.target.closest('[data-add]')) { e.preventDefault(); add(); return; }
     const tr = e.target.closest('tr[data-id]'); if (!tr) return;
     const r = rows.find((x) => x.id === tr.dataset.id);
+    if (e.target.closest('.cell')) return;
+    if (e.target.closest('[data-open]')) { edit(r); return; }
+    const th = e.target.closest('[data-thumb]');
+    if (th && quick) {
+      const k = th.dataset.thumb; const [file] = await pickFile(imgField.type === 'media' ? 'image/*,video/mp4,video/webm' : 'image/*'); if (!file) return;
+      th.classList.add('busy');
+      try { const url = await uploadImage(file); const old = { [k]: r[k] }; if (await saveField(key, r.id, { [k]: url }, old, imgField.label, (o) => { r[k] = o[k]; draw(); })) { r[k] = url; draw(); } }
+      catch (err) { toast(errMsg(err), 'err'); }
+      th.classList.remove('busy'); return;
+    }
     const mv = e.target.closest('[data-mv]');
     if (mv) {
       e.stopPropagation(); const i = rows.indexOf(r), j = i + +mv.dataset.mv; if (j < 0 || j >= rows.length) return;
@@ -294,7 +385,7 @@ async function pageCollection(key) {
     if (e.target.closest('[data-vis]')) { const v = e.target.checked; const { error } = await sb.from(key).update({ visible: v }).eq('id', r.id); if (error) toast(errMsg(error), 'err'); else { r.visible = v; toast(v ? 'Now showing on website' : 'Hidden from website', 'ok'); } return; }
     if (e.target.closest('[data-del]')) { if (await confirmBox(`Delete this ${cfg.one}?`, `“${r[cfg.label]}” will be removed from the website. This cannot be undone.`)) { const { error } = await sb.from(key).delete().eq('id', r.id); if (error) toast(errMsg(error), 'err'); else { toast('Deleted', 'ok'); load(); } } return; }
     if (e.target.closest('[data-dup]')) { const c = { ...r }; delete c.id; delete c.updated_at; c[cfg.label] = c[cfg.label] + ' (copy)'; if ('slug' in c) c.slug = c.slug + '-copy-' + Date.now().toString(36).slice(-3); if ('visible' in c) c.visible = false; c.sort = (rows.at(-1)?.sort || 0) + 10; const { error } = await sb.from(key).insert(c); if (error) toast(errMsg(error), 'err'); else { toast('Duplicated (hidden until you switch it on)', 'ok'); load(); } return; }
-    if (e.target.closest('a')) return;
+    if (e.target.closest('a') || quick) return;
     edit(r);
   });
   async function edit(r) {
@@ -337,6 +428,7 @@ async function pageDashboard() {
   $('#days').onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; dashDays = +b.dataset.d; $$('#days button').forEach((x) => x.classList.toggle('on', x === b)); drawDash(); };
   await drawDash();
   clearInterval(dashTimer); dashTimer = setInterval(() => { if (route().p === 'dashboard' && !d.hidden) drawDash(true); }, 30000);
+  if (!pageDashboard.rs) { pageDashboard.rs = true; let t, lastW = innerWidth; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (route().p === 'dashboard' && Math.abs(innerWidth - lastW) > 40) { lastW = innerWidth; drawDash(true); } }, 250); }); }
 }
 async function drawDash(quiet) {
   const { data: s, error } = await sb.rpc('admin_stats', { p_days: dashDays });
@@ -360,7 +452,7 @@ async function drawDash(quiet) {
     ${tile('won', 'star', `Won, ${esc(per)}`, inr(s.won_value), `${s.leads_won} deals · ${s.subscribers} subscribers`, '', '')}
   </div>
   <div class="dash">
-    <div class="card wide" data-dom="traffic"><h2>Traffic and leads, day by day <span class="legend"><span><i style="background:#0d9488"></i>Page views</span><span><i style="background:#7c3aed"></i>Visitors</span><span><i style="background:#f9b318"></i>Leads</span></span></h2>${chart(daily)}</div>
+    <div class="card wide" data-dom="traffic"><h2>Traffic and leads, day by day <span class="legend"><span><i style="background:#0d9488"></i>Page views</span><span><i style="background:#7c3aed"></i>Visitors</span><span><i style="background:#f9b318"></i>Leads</span></span></h2>${chart(daily, Math.max(300, Math.round((el.clientWidth || 900) - 38)))}</div>
     <div class="card" data-dom="leads"><h2>Recent leads ${canLeads() ? '<a class="btn sm" href="#/leads">Open leads</a>' : ''}</h2><div class="rows">${(s.recent_leads || []).length ? s.recent_leads.map((l) => `<a class="row" href="#/leads/${l.id}"><span class="badge b-${l.status}">${l.status}</span><span class="grow"><b>${esc(l.name)}</b> · ${esc(l.service || '')}</span><span class="muted sm">${ago(l.created_at)}</span></a>`).join('') : '<div class="empty">No leads yet. They appear here the moment someone sends the form.</div>'}</div></div>
     <div class="card" data-dom="won"><h2>Lead pipeline</h2><div style="display:flex;height:14px;border-radius:8px;overflow:hidden;margin-bottom:10px;background:#f0e6d6">${pipeSt.map((k) => `<i title="${k}: ${st[k] || 0}" style="width:${((st[k] || 0) / pipeTotal) * 100}%" class="pipe pipe-${k}"></i>`).join('')}</div><div class="rows">${stOrder.map((k) => `<a class="row" href="#/leads?s=${k}"><span class="badge b-${k}">${k}</span><span class="grow"></span><b>${st[k] || 0}</b></a>`).join('')}</div></div>
     <div class="card" data-dom="site"><h2>Top pages</h2><div class="rows">${meter(s.top_pages || [], 'views', 'path')}</div></div>
@@ -372,16 +464,16 @@ async function drawDash(quiet) {
   </div>`;
   $$('[data-go]', el).forEach((k) => (k.onclick = () => (location.hash = k.dataset.go)));
 }
-function chart(rows) {
+function chart(rows, W = 900) {
   if (!rows.length) return '<div class="empty">No data yet</div>';
-  const W = 900, Hh = 240, P = { l: 34, r: 10, t: 10, b: 26 };
+  const Hh = W < 600 ? 200 : 240, P = { l: 34, r: 10, t: 10, b: 26 };
   const mx = Math.max(4, ...rows.map((r) => Math.max(r.views, r.visitors))), ml = Math.max(2, ...rows.map((r) => r.leads));
   const n = rows.length, x = (i) => P.l + (n === 1 ? (W - P.l - P.r) / 2 : (i * (W - P.l - P.r)) / (n - 1)), y = (v) => Hh - P.b - (v / mx) * (Hh - P.t - P.b);
   const line = (k) => rows.map((r, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(r[k]).toFixed(1)}`).join('');
   const area = line('views') + `L${x(n - 1)},${Hh - P.b}L${x(0)},${Hh - P.b}Z`;
   const bw = Math.max(3, Math.min(18, (W - P.l - P.r) / n / 2));
   const grid = [0, .25, .5, .75, 1].map((f) => { const v = Math.round(mx * f), yy = y(v); return `<line x1="${P.l}" x2="${W - P.r}" y1="${yy}" y2="${yy}" stroke="#e3e1d8"/><text x="${P.l - 6}" y="${yy + 4}" text-anchor="end">${v}</text>`; }).join('');
-  const step = Math.ceil(n / 8);
+  const step = Math.ceil(n / Math.max(3, Math.floor(W / 110)));
   const labels = rows.map((r, i) => (i % step === 0 || i === n - 1 ? `<text x="${x(i)}" y="${Hh - 6}" text-anchor="middle">${new Date(r.day).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</text>` : '')).join('');
   const bars = rows.map((r, i) => (r.leads ? `<rect x="${x(i) - bw / 2}" y="${Hh - P.b - (r.leads / ml) * 60}" width="${bw}" height="${(r.leads / ml) * 60}" rx="3" fill="#f9b318" opacity=".95"><title>${r.leads} lead(s)</title></rect>` : '')).join('');
   const dots = rows.map((r, i) => `<circle cx="${x(i)}" cy="${y(r.views)}" r="9" fill="transparent"><title>${new Date(r.day).toLocaleDateString('en-IN')} — ${r.views} views, ${r.visitors} visitors, ${r.leads} leads</title></circle>`).join('');
@@ -414,7 +506,12 @@ async function pageLeads(id, qs) {
     if (leadView === 'board') { drawBoard(list); return; }
     const per = 25, pages = Math.max(1, Math.ceil(list.length / per)); page = Math.min(page, pages - 1);
     const slice = list.slice(page * per, page * per + per);
-    $('#lv').innerHTML = list.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Status</th><th class="hm">Service</th><th class="hm">Phone</th><th class="hm">Follow-up</th><th>Received</th></tr></thead><tbody>${slice.map((l) => `<tr data-id="${l.id}"><td class="t">${esc(l.name)}${l.company ? `<div class="muted sm">${esc(l.company)}</div>` : ''}</td><td><span class="badge b-${l.status}">${l.status}</span></td><td class="hm clip">${esc(l.service)}</td><td class="hm">${esc(l.phone)}</td><td class="hm">${l.follow_up ? `<span class="badge ${l.follow_up <= today ? 'b-lost' : ''}">${fmtDate(l.follow_up)}</span>` : ''}</td><td class="muted sm" title="${fmtDT(l.created_at)}">${ago(l.created_at)}</td></tr>`).join('')}</tbody></table></div>
+    $('#lv').innerHTML = list.length ? `<div class="tbl-wrap"><table class="tbl quick"><thead><tr><th>Name</th><th>Status</th><th>Value (₹)</th><th>Follow-up</th><th class="hm">Service</th><th class="hm">Phone</th><th>Received</th><th></th></tr></thead><tbody>${slice.map((l) => `<tr data-id="${l.id}"><td class="t" data-label="Name">${esc(l.name)}${l.company ? `<div class="muted sm">${esc(l.company)}</div>` : ''}</td>
+      <td data-label="Status"><select class="cell st-sel b-${l.status}" data-lk="status" aria-label="Status of ${esc(l.name)}">${STATUSES.map((s) => `<option value="${s}"${s === l.status ? ' selected' : ''}>${s[0].toUpperCase() + s.slice(1)}</option>`).join('')}</select></td>
+      <td data-label="Value (₹)"><input class="cell num" type="number" min="0" step="500" data-lk="value" value="${Number(l.value || 0)}" aria-label="Deal value"></td>
+      <td data-label="Follow-up"><input class="cell${l.follow_up && l.follow_up <= today && !['won', 'lost', 'spam'].includes(l.status) ? ' due' : ''}" type="date" data-lk="follow_up" value="${esc(l.follow_up || '')}" aria-label="Follow-up date"></td>
+      <td class="hm clip" data-label="Service">${esc(l.service)}</td><td class="hm" data-label="Phone">${esc(l.phone)}</td><td class="muted sm" data-label="Received" title="${fmtDT(l.created_at)}">${ago(l.created_at)}</td>
+      <td class="acts"><button class="btn ic ghost" data-open aria-label="Open lead" title="Open lead">${ic('pen')}</button></td></tr>`).join('')}</tbody></table></div>
       <div class="pg"><span>${list.length} lead${list.length === 1 ? '' : 's'}</span>${pages > 1 ? `<span><button class="btn sm" data-pg="-1"${page ? '' : ' disabled'}>Previous</button> ${page + 1} / ${pages} <button class="btn sm" data-pg="1"${page < pages - 1 ? '' : ' disabled'}>Next</button></span>` : ''}</div>`
       : `<div class="empty">No leads here yet.</div>`;
   };
@@ -432,7 +529,17 @@ async function pageLeads(id, qs) {
   $('#sf').onclick = (e) => { const b = e.target.closest('[data-s]'); if (!b) return; st = b.dataset.s; due = false; page = 0; draw(); };
   $('#q').oninput = () => { page = 0; draw(); };
   $('#view').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; leadView = b.dataset.v; localStorage.setItem('sg_leadview', leadView); $$('#view button').forEach((x) => x.classList.toggle('on', x === b)); draw(); };
-  $('#lv').onclick = (e) => { const p = e.target.closest('[data-pg]'); if (p) { page += +p.dataset.pg; draw(); return; } const tr = e.target.closest('tr[data-id]'); if (tr) openLead(tr.dataset.id); };
+  $('#lv').onclick = (e) => { const p = e.target.closest('[data-pg]'); if (p) { page += +p.dataset.pg; draw(); return; } if (e.target.closest('.cell')) return; const tr = e.target.closest('tr[data-id]'); if (tr) openLead(tr.dataset.id); };
+  $('#lv').onchange = async (e) => {
+    const el = e.target.closest('[data-lk]'); if (!el) return;
+    const tr = el.closest('tr[data-id]'); const l = all.find((x) => x.id === tr.dataset.id); const k = el.dataset.lk;
+    let v = el.value; if (k === 'value') v = Math.max(0, Number(v || 0)); if (k === 'follow_up') v = v || null;
+    if (v === l[k]) return;
+    const old = { [k]: l[k] }; el.disabled = true;
+    const ok = await saveField('leads', l.id, { [k]: v }, old, { status: 'Status', value: 'Deal value', follow_up: 'Follow-up date' }[k], (o) => { l[k] = o[k]; draw(); });
+    el.disabled = false;
+    if (ok) { l[k] = v; flash(el, true); if (k === 'status') { el.className = `cell st-sel b-${v}`; } } else { el.value = l[k] ?? ''; flash(el, false); }
+  };
   $('#exp').onclick = () => csv(filt(), [['created_at', 'Received'], ['name', 'Name'], ['phone', 'Phone'], ['email', 'Email'], ['company', 'Company'], ['service', 'Service'], ['budget', 'Budget'], ['message', 'Message'], ['status', 'Status'], ['value', 'Value'], ['follow_up', 'Follow-up'], ['assigned_to', 'Assigned to'], ['source_page', 'Page'], [(r) => Object.entries(r.utm || {}).map(([k, v]) => k + '=' + v).join(' '), 'Campaign']], `softgenie-leads-${today}.csv`);
   $('#addLead').onclick = () => openLead(null);
   pageLeads.reload = load;
@@ -501,7 +608,7 @@ async function pagePosts() {
     $('#sf').innerHTML = ['all', 'published', 'scheduled', 'draft'].map((s) => `<button data-s="${s}" class="${s === st ? 'on' : ''}">${s[0].toUpperCase() + s.slice(1)} <span class="n">${s === 'all' ? data.length : data.filter((p) => stat(p) === s).length}</span></button>`).join('');
     const list = visible();
     $('#bulk').hidden = !sel.size; $('#bn').textContent = `${sel.size} selected`;
-    $('#pl').innerHTML = list.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th style="width:36px"><input type="checkbox" id="all" aria-label="Select all"${list.every((p) => sel.has(p.id)) ? ' checked' : ''}></th><th class="hm"></th><th>Title</th><th>Status</th><th class="hm">Category</th><th class="hm">Published</th><th class="hm">Views</th><th></th></tr></thead><tbody>${list.map((p) => `<tr data-id="${p.id}"><td onclick="event.stopPropagation()"><input type="checkbox" data-pick aria-label="Select ${esc(p.title)}"${sel.has(p.id) ? ' checked' : ''}></td><td class="hm">${p.cover_url ? `<img class="thumb" src="${esc(p.cover_url)}" alt="">` : '<span class="thumb" style="display:block"></span>'}</td><td class="t clip">${p.featured ? '★ ' : ''}${esc(p.title)}</td><td><span class="badge b-${stat(p)}">${stat(p)}</span></td><td class="hm">${esc(p.categories?.name || '')}</td><td class="hm muted sm">${p.published_at ? fmtDT(p.published_at) : '—'}</td><td class="hm">${p.views}</td><td class="acts"><button class="btn ic ghost" data-dup title="Duplicate">${ic('copy')}</button>${stat(p) === 'published' ? `<a class="btn ic ghost" href="/blog/${esc(p.slug)}" target="_blank" onclick="event.stopPropagation()" title="View">${ic('ext')}</a>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No posts here yet. <a href="#/posts/new" style="font-weight:600">Write your first post</a>.</div>';
+    $('#pl').innerHTML = list.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th style="width:36px"><input type="checkbox" id="all" aria-label="Select all"${list.every((p) => sel.has(p.id)) ? ' checked' : ''}></th><th class="hm"></th><th>Title</th><th>Status</th><th class="hm">Category</th><th class="hm">Published</th><th class="hm">Views</th><th></th></tr></thead><tbody>${list.map((p) => `<tr data-id="${p.id}"><td onclick="event.stopPropagation()"><input type="checkbox" data-pick aria-label="Select ${esc(p.title)}"${sel.has(p.id) ? ' checked' : ''}></td><td class="hm">${mediaThumb(p.cover_url)}</td><td class="t clip" data-label="Title"><button class="star${p.featured ? ' on' : ''}" data-feat aria-label="${p.featured ? 'Remove from featured' : 'Feature this post'}" title="${p.featured ? 'Featured — tap to remove' : 'Tap to feature at the top of the blog'}">★</button> ${esc(p.title)}</td><td data-label="Status"><select class="cell st-sel b-${stat(p)}" data-pk="status" aria-label="Status of ${esc(p.title)}"><option value="draft"${p.status === 'draft' ? ' selected' : ''}>Draft</option><option value="published"${p.status !== 'draft' ? ' selected' : ''}>${stat(p) === 'scheduled' ? 'Scheduled' : 'Published'}</option></select></td><td class="hm">${esc(p.categories?.name || '')}</td><td class="hm muted sm">${p.published_at ? fmtDT(p.published_at) : '—'}</td><td class="hm">${p.views}</td><td class="acts"><button class="btn ic ghost" data-dup title="Duplicate">${ic('copy')}</button>${stat(p) === 'published' ? `<a class="btn ic ghost" href="/blog/${esc(p.slug)}" target="_blank" onclick="event.stopPropagation()" title="View">${ic('ext')}</a>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No posts here yet. <a href="#/posts/new" style="font-weight:600">Write your first post</a>.</div>';
   };
   $('#sf').onclick = (e) => { const b = e.target.closest('[data-s]'); if (b) { st = b.dataset.s; draw(); } };
   $('#cf').onchange = (e) => { cat = e.target.value; draw(); };
@@ -509,6 +616,12 @@ async function pagePosts() {
   $('#pl').onclick = async (e) => {
     if (e.target.id === 'all') { const on = e.target.checked; visible().forEach((p) => (on ? sel.add(p.id) : sel.delete(p.id))); return draw(); }
     const tr = e.target.closest('tr[data-id]'); if (!tr) return;
+    if (e.target.closest('.cell')) return;
+    if (e.target.closest('[data-feat]')) {
+      const p = data.find((x) => x.id === tr.dataset.id); const v = !p.featured;
+      if (await saveField('posts', p.id, { featured: v }, { featured: p.featured }, v ? 'Featured' : 'Not featured', (o) => { p.featured = o.featured; draw(); })) { p.featured = v; draw(); }
+      return;
+    }
     if (e.target.closest('[data-pick]')) { e.target.checked ? sel.add(tr.dataset.id) : sel.delete(tr.dataset.id); return draw(); }
     if (e.target.closest('[data-dup]')) {
       e.stopPropagation();
@@ -521,6 +634,16 @@ async function pagePosts() {
     }
     if (!e.target.closest('a')) location.hash = '#/posts/' + tr.dataset.id;
   };
+  $('#pl').addEventListener('change', async (e) => {
+    const el = e.target.closest('[data-pk]'); if (!el) return;
+    const tr = el.closest('tr[data-id]'); const p = data.find((x) => x.id === tr.dataset.id);
+    const patch = { status: el.value }; if (el.value === 'published' && !p.published_at) patch.published_at = new Date().toISOString();
+    const old = { status: p.status, published_at: p.published_at };
+    el.disabled = true;
+    const ok = await saveField('posts', p.id, patch, old, 'Status', (o) => { Object.assign(p, o); draw(); });
+    el.disabled = false;
+    if (ok) { Object.assign(p, patch); draw(); } else el.value = p.status === 'draft' ? 'draft' : 'published';
+  });
   $('#bulk').onclick = async (e) => {
     const b = e.target.closest('[data-b]'); if (!b) return; const ids = [...sel]; const act = b.dataset.b;
     if (act === 'clear') { sel.clear(); return draw(); }
@@ -562,7 +685,7 @@ async function pagePostEdit(id) {
         ${fieldHtml({ k: 'author_name', label: 'Author' }, p.author_name)}
       </div>
       <div class="card" style="display:grid;gap:12px"><h2>Cover &amp; category</h2>
-        ${fieldHtml({ k: 'cover_url', label: 'Cover picture (1200×630 is ideal)', type: 'image' }, p.cover_url)}
+        ${fieldHtml({ k: 'cover_url', label: 'Cover picture or video (1200×630 is ideal)', type: 'media' }, p.cover_url)}
         ${fieldHtml({ k: 'category_id', label: 'Category', type: 'select', opts: [['', '— none —'], ...(cats || []).map((c) => [c.id, c.name])] }, p.category_id || '')}
         <label class="fld"><span>Tags</span><input class="in" name="tags" value="${esc((p.tags || []).join(', '))}" placeholder="seo, website, ai"><small>Separate with commas</small></label>
       </div>
@@ -636,18 +759,18 @@ async function pageSubscribers() {
 /* =================== media =================== */
 async function pageMedia() {
   const box = $('#content');
-  box.innerHTML = `<div class="ph"><div><h1>Media library</h1><p>Pictures are resized and converted to fast WebP automatically.</p></div></div><div class="drop-zone" id="dz">${ic('img')}<div><b>Click or drop pictures here</b></div><div class="sm">JPG, PNG, WebP, SVG, GIF · up to 15 MB each</div></div><div style="height:16px"></div><div id="ml">${loading()}</div>`;
+  box.innerHTML = `<div class="ph"><div><h1>Media library</h1><p>Pictures are resized to fast WebP automatically. Videos are kept as they are.</p></div></div><div class="drop-zone" id="dz">${ic('img')}<div><b>Click or drop pictures or videos here</b></div><div class="sm">Pictures: JPG, PNG, WebP, SVG, GIF up to 15 MB · Videos: MP4 or WebM up to 50 MB</div></div><div style="height:16px"></div><div id="ml">${loading()}</div>`;
   const load = async () => {
     const { data, error } = await sb.storage.from('media').list('uploads', { limit: 1000, sortBy: { column: 'created_at', order: 'desc' } });
     if (error) { $('#ml').innerHTML = `<div class="empty">${esc(errMsg(error))}</div>`; return; }
     const files = (data || []).filter((f) => f.id);
-    $('#ml').innerHTML = files.length ? `<div class="media-grid">${files.map((f) => { const url = sb.storage.from('media').getPublicUrl('uploads/' + f.name).data.publicUrl; return `<div class="mi"><img src="${esc(url)}" alt="" loading="lazy"><div class="mm"><span title="${esc(f.name)}">${Math.round((f.metadata?.size || 0) / 1024)} KB</span><span><button class="btn ic ghost sm" data-copy="${esc(url)}" title="Copy link">${ic('copy')}</button><button class="btn ic ghost sm" data-del="${esc(f.name)}" title="Delete">${ic('trash')}</button></span></div></div>`; }).join('')}</div>` : '<div class="empty">No pictures yet.</div>';
+    $('#ml').innerHTML = files.length ? `<div class="media-grid">${files.map((f) => { const url = sb.storage.from('media').getPublicUrl('uploads/' + f.name).data.publicUrl; const kb = Math.round((f.metadata?.size || 0) / 1024); return `<div class="mi">${isVideo(url) ? `<video src="${esc(url)}" muted loop playsinline preload="metadata" onmouseenter="this.play()" onmouseleave="this.pause()"></video>` : `<img src="${esc(url)}" alt="" loading="lazy">`}<div class="mm"><span title="${esc(f.name)}">${isVideo(url) ? '▶ ' : ''}${kb > 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB'}</span><span><button class="btn ic ghost sm" data-copy="${esc(url)}" title="Copy link">${ic('copy')}</button><button class="btn ic ghost sm" data-del="${esc(f.name)}" title="Delete">${ic('trash')}</button></span></div></div>`; }).join('')}</div>` : '<div class="empty">No pictures yet.</div>';
   };
   const up = async (files) => { for (const f of files) { try { await uploadImage(f); toast(`Uploaded ${f.name}`, 'ok'); } catch (err) { toast(`${f.name}: ${errMsg(err)}`, 'err'); } } load(); };
   const dz = $('#dz');
-  dz.onclick = async () => up(await pickFile('image/*', true));
+  dz.onclick = async () => up(await pickFile('image/*,video/mp4,video/webm', true));
   dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('on'); }; dz.ondragleave = () => dz.classList.remove('on');
-  dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove('on'); up([...e.dataTransfer.files].filter((f) => f.type.startsWith('image/'))); };
+  dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove('on'); up([...e.dataTransfer.files].filter((f) => /^(image|video)\//.test(f.type))); };
   $('#ml').onclick = async (e) => {
     const c = e.target.closest('[data-copy]'); if (c) { await navigator.clipboard.writeText(c.dataset.copy); toast('Link copied', 'ok'); return; }
     const del = e.target.closest('[data-del]');
@@ -660,6 +783,8 @@ async function pageMedia() {
 const SETTINGS = [
   ['General', [{ k: 'site_name', label: 'Business name' }, { k: 'tagline', label: 'Tagline' }, { k: 'footer_bio', label: 'Footer text', type: 'textarea', rows: 2, full: 1 }, { k: 'announcement', label: 'Top-bar announcement', full: 1, help: 'Short message in the blue top bar. Leave empty to hide.' }, { k: 'whatsapp_message', label: 'WhatsApp starting message', full: 1 }]],
   ['Home page — top section', [{ k: 'hero_badge', label: 'Small badge text', full: 1 }, { k: 'hero_title', label: 'Headline (dark part)' }, { k: 'hero_highlight', label: 'Headline (blue part)' }, { k: 'hero_text', label: 'Paragraph', type: 'textarea', rows: 3, full: 1 }, { k: 'hero_cta', label: 'Main button' }, { k: 'hero_cta2', label: 'Second button' }, { k: 'hero_facts', label: 'Three quick facts', type: 'facts', full: 1 }]],
+  ['Banners & pictures', [{ k: 'hero_media', label: 'Home page banner (right side of the top section)', type: 'media', full: 1, help: 'Leave empty to keep the animated “building your product” panel.' }, { k: 'services_banner', label: 'Services page banner', type: 'media', full: 1 }, { k: 'blog_banner', label: 'Blog page banner', type: 'media', full: 1 }, { k: 'og_image', label: 'Picture shown when the site is shared (WhatsApp, LinkedIn…) — 1200×630', type: 'image', full: 1 }]],
+  ['Offers & ads', [{ k: 'offers_title', label: 'Heading above the offer cards', ph: 'Offers running now' }, { k: 'show_offers', label: 'Show offers on the website', type: 'bool' }]],
   ['Built-for strip', [{ k: 'industries_title', label: 'Heading', ph: 'Built for growing businesses' }, { k: 'industries_speed', label: 'Scroll time (seconds — lower is faster)', type: 'number', min: 10, maxv: 120 }, { k: 'show_industries', label: 'Show the strip', type: 'bool' }]],
   ['Contact section', [{ k: 'cta_title', label: 'Heading', full: 1 }, { k: 'cta_text', label: 'Text', type: 'textarea', rows: 2, full: 1 }]],
   ['Show or hide sections', [{ k: 'show_prices', label: 'Packages & prices', type: 'bool' }, { k: 'show_demos', label: 'Live demos', type: 'bool' }, { k: 'show_testimonials', label: 'Testimonials', type: 'bool' }, { k: 'show_blog', label: 'Latest blog posts', type: 'bool' }, { k: 'price_note', label: 'Note under prices', type: 'textarea', rows: 2, full: 1 }]],
@@ -823,11 +948,11 @@ const NAV = () => [
   ['Overview', [['dashboard', 'Dashboard', 'dash'], ...(canLeads() ? [['leads', 'Leads', 'inbox']] : [])]],
   ...(canContent() ? [
     ['Blog', [['posts', 'Posts', 'pen'], ['c/categories', 'Categories', 'tag']]],
-    ['Website', [['c/services', 'Services', 'web'], ['c/packages', 'Packages', 'tag'], ['c/industries', 'Built-for strip', 'briefcase'], ['c/projects', 'Live demos', 'box'], ['c/testimonials', 'Testimonials', 'quote'], ['c/faqs', 'FAQs', 'help'], ['c/steps', 'Process', 'steps'], ['c/reasons', 'Why us', 'target'], ['c/pages', 'Pages', 'file'], ['media', 'Media', 'img']]],
+    ['Website', [['c/services', 'Services', 'web'], ['c/packages', 'Packages', 'tag'], ['c/offers', 'Offers & ads', 'megaphone'], ['c/industries', 'Built-for strip', 'briefcase'], ['c/projects', 'Live demos', 'box'], ['c/testimonials', 'Testimonials', 'quote'], ['c/faqs', 'FAQs', 'help'], ['c/steps', 'Process', 'steps'], ['c/reasons', 'Why us', 'target'], ['c/pages', 'Pages', 'file'], ['media', 'Media', 'img']]],
   ] : []),
   ['Business', [...(canContent() ? [['c/contacts', 'Contacts', 'phone']] : []), ...(isManager() ? [['subscribers', 'Subscribers', 'mail'], ['settings', 'Settings', 'cog']] : []), ['team', 'Team & staff', 'users'], ['activity', 'Activity', 'act'], ['account', 'My account', 'user']]],
 ];
-const DOM = (r) => ({ dashboard: 'dash', leads: 'leads', posts: 'content', 'c/categories': 'content', 'c/contacts': 'alert', subscribers: 'subs', settings: 'traffic', team: 'team', activity: 'team', account: 'team' }[r] || (r.startsWith('c/') || r === 'media' ? 'site' : 'dash'));
+const DOM = (r) => ({ dashboard: 'dash', leads: 'leads', 'c/offers': 'subs', posts: 'content', 'c/categories': 'content', 'c/contacts': 'alert', subscribers: 'subs', settings: 'traffic', team: 'team', activity: 'team', account: 'team' }[r] || (r.startsWith('c/') || r === 'media' ? 'site' : 'dash'));
 const TITLES = { dashboard: 'Dashboard', leads: 'Leads', posts: 'Blog posts', subscribers: 'Subscribers', media: 'Media', settings: 'Settings', team: 'Team & staff', activity: 'Activity', account: 'My account' };
 
 function shell() {

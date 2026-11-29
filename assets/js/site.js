@@ -35,7 +35,22 @@ function toast(msg) {
 
 /* ---------- reveal + card glow ---------- */
 const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px' }) : null;
+/* ---------- videos: muted, looping, inline; play only while visible (smooth + saves data) ---------- */
+const vio = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => {
+  const v = e.target;
+  if (e.isIntersecting) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } else v.pause();
+}), { threshold: 0.25 }) : null;
+function initVideos(scope = d) {
+  $$('video[data-auto]:not([data-ready])', scope).forEach((v) => {
+    v.dataset.ready = '1'; v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.setAttribute('muted', '');
+    if (still || !vio) return; // reduced motion: keep the first frame, no autoplay
+    v.addEventListener('loadeddata', () => v.classList.add('ready'), { once: true });
+    vio.observe(v);
+  });
+}
+d.addEventListener('visibilitychange', () => { if (d.hidden) $$('video[data-auto]').forEach((v) => v.pause()); });
 function reveal(scope = d) {
+  initVideos(scope);
   $$('.rv:not(.in)', scope).forEach((el, i) => { if (io && !still) { el.style.transitionDelay = (i % 3) * 70 + 'ms'; io.observe(el); } else el.classList.add('in'); });
 }
 d.addEventListener('pointermove', (e) => {
@@ -62,8 +77,51 @@ d.addEventListener('click', (e) => {
   const tab = e.target.closest('.tab');
   if (tab) { $$('.tab', tab.parentElement).forEach((x) => { const on = x === tab; x.setAttribute('aria-selected', on); const p = d.getElementById(x.getAttribute('aria-controls')); if (p) p.hidden = !on; }); }
   const cp = e.target.closest('[data-copy]');
-  if (cp) { navigator.clipboard && navigator.clipboard.writeText(cp.dataset.copy).then(() => toast('Link copied')); }
+  if (cp) { e.preventDefault(); e.stopPropagation(); navigator.clipboard && navigator.clipboard.writeText(cp.dataset.copy).then(() => toast(cp.classList.contains('offer-code') ? `Code ${cp.dataset.copy} copied` : 'Link copied')); }
+  // offers: count the click in the background (keepalive) — never delays the link
+  const of = e.target.closest('[data-offer]');
+  if (of && of.dataset.offer) { try { fetch(`${C.url}/rest/v1/rpc/offer_click`, { method: 'POST', headers: H, body: JSON.stringify({ p_id: of.dataset.offer }), keepalive: true }).catch(() => {}); } catch {} }
+  if (e.target.closest('[data-pop-close]') || e.target.closest('[data-pop-go]')) closePopup();
+  if (e.target.closest('[data-strip-close]')) { const s = e.target.closest('.offer-strip'); if (s) { try { sessionStorage.setItem('sg_strip_' + (s.querySelector('[data-offer]') || {}).dataset?.offer, '1'); } catch {} s.remove(); } }
 });
+d.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePopup(); });
+
+/* ---------- offers: strip, pop-up, countdown ---------- */
+const seen = (k) => { try { return sessionStorage.getItem(k) === '1'; } catch { return false; } };
+const mark = (k) => { try { sessionStorage.setItem(k, '1'); } catch {} };
+function offersChrome(b) {
+  const s = b.settings || {}, list = s.show_offers === false ? [] : (b.offers || []);
+  // strip (first one), right under the header
+  const st = list.find((o) => o.placement === 'strip' && !seen('sg_strip_' + o.id));
+  const cur = $('.offer-strip');
+  if (!st && cur) cur.remove();
+  if (st && (!cur || cur.dataset.id !== st.id)) { if (cur) cur.remove(); const hdr = $('.hdr'); if (hdr) { hdr.insertAdjacentHTML('beforebegin', R.offerStrip(st)); $('.offer-strip').dataset.id = st.id; } }
+  // pop-up: once per visit, after a short pause, never over a form the visitor is typing in
+  const pop = list.find((o) => o.placement === 'popup' && !seen('sg_pop_' + o.id));
+  if (pop && !offersChrome.popTimer && !$('.offer-pop')) {
+    offersChrome.popTimer = setTimeout(() => {
+      if ($('.offer-pop') || (d.activeElement && /INPUT|TEXTAREA|SELECT/.test(d.activeElement.tagName))) return;
+      mark('sg_pop_' + pop.id);
+      const wrap = d.createElement('div'); wrap.className = 'op-wrap'; wrap.innerHTML = R.offerPopup(pop); d.body.appendChild(wrap);
+      initVideos(wrap); tickOffers();
+      requestAnimationFrame(() => wrap.classList.add('show'));
+      const x = $('.op-x', wrap); x && x.focus({ preventScroll: true });
+    }, 3500);
+  }
+  tickOffers();
+}
+function closePopup() { const w = $('.op-wrap'); if (!w) return; w.classList.remove('show'); setTimeout(() => w.remove(), 250); }
+function tickOffers() {
+  const now = Date.now();
+  $$('[data-ends]').forEach((el) => {
+    const left = new Date(el.dataset.ends).getTime() - now;
+    if (left <= 0) { const box = el.closest('.offer,.offer-banner,.offer-strip,.offer-pop'); if (box) (box.closest('.op-wrap') || box).remove(); return; }
+    const dd = Math.floor(left / 864e5), hh = Math.floor((left % 864e5) / 36e5), mm = Math.floor((left % 36e5) / 6e4);
+    el.textContent = 'Ends in ' + (dd ? `${dd}d ${hh}h` : hh ? `${hh}h ${mm}m` : `${Math.max(1, mm)}m`);
+  });
+  $$('#offerList').forEach((l) => { const sec = $('#offers'); if (sec && !l.children.length) sec.hidden = true; });
+}
+setInterval(tickOffers, 30000);
 
 /* ---------- shared chrome (topbar, footer, whatsapp, contacts) ---------- */
 let B = null;
@@ -75,6 +133,8 @@ function applyChrome(b) {
     tb.innerHTML = items || ann ? `<div class="wrap"><div class="tb-l">${items}</div>${ann}</div>` : '';
   }
   const fc = $('#ftrCols'); if (fc) fc.innerHTML = R.footerCols(b);
+  pageBanner(b);
+  offersChrome(b);
   const bio = $('#ftrBio'); if (bio && s.footer_bio) bio.textContent = s.footer_bio;
   const wa = R.waNumber(b);
   const waMsg = s.whatsapp_message || 'Hi Softgenie, I would like to discuss a project.';
@@ -93,6 +153,16 @@ function renderHome(b) {
   const s = b.settings || {};
   const set = (id, html, hideEmpty) => { const el = d.getElementById(id); if (!el) return; el.innerHTML = html; const sec = el.closest('[data-sec]'); if (sec && hideEmpty) sec.hidden = !html.trim(); };
   set('heroText', R.heroText(s));
+  const offs = s.show_offers === false ? [] : (b.offers || []);
+  const ol = $('#offerList'), ob = $('#offerBanners');
+  if (ol) { ol.innerHTML = offs.filter((o) => o.placement === 'home').map(R.offerCard).join(''); $('#offers').hidden = !ol.children.length; }
+  if (ob) { ob.innerHTML = offs.filter((o) => o.placement === 'banner').map(R.offerBanner).join(''); ob.hidden = !ob.children.length; }
+  if (s.offers_title) { const t = $('#offersTitle'); if (t) t.textContent = s.offers_title; }
+  const hv = $('#heroVisual');
+  if (hv && (s.hero_media || '') !== (hv.dataset.hm || '')) {
+    hv.dataset.hm = s.hero_media || '';
+    if (s.hero_media) hv.innerHTML = R.heroMedia(s.hero_media); else if (heroOriginal) { hv.innerHTML = heroOriginal; heroAnimations(); }
+  }
   set('indList', R.industries(b.industries));
   const strip = $('#indStrip');
   if (strip) {
@@ -118,6 +188,12 @@ function renderHome(b) {
   reveal();
 }
 
+const heroOriginal = (() => { const hv = d.getElementById('heroVisual'); return hv && !hv.dataset.hm ? hv.innerHTML : ''; })();
+function pageBanner(b) {
+  const pb = $('#pageBanner'); if (!pb) return;
+  const u = (b.settings || {})[pb.dataset.key] || '';
+  if (u !== (pb.dataset.u || '')) { pb.dataset.u = u; pb.innerHTML = R.banner(u); initVideos(pb); }
+}
 function heroAnimations() {
   const steps = $$('#build .step'), bar = $('#buildBar'), txt = $('#buildTxt');
   if (steps.length) {
@@ -321,7 +397,8 @@ async function boot() {
   bindLead(); bindNews();
   const cached = store.get('sg_bundle');
   const bakedV = root.dataset.v;
-  if (cached) { B = cached; applyChrome(B); if (page === 'home' && String(cached.v) !== bakedV) renderHome(B); if (page === 'services') renderServices(B); }
+  let shownV = bakedV; // which data version the home page is showing right now
+  if (cached) { B = cached; applyChrome(B); if (page === 'home' && String(cached.v) !== bakedV) { renderHome(B); shownV = String(cached.v); } if (page === 'services') renderServices(B); }
   if (page === 'service') loadService();
   if (page === 'blog') loadBlog();
   if (page === 'post') loadPost();
@@ -332,7 +409,7 @@ async function boot() {
     const changed = !B || B.v !== fresh.v;
     B = fresh;
     if (changed || !cached) applyChrome(B);
-    if (page === 'home' && String(fresh.v) !== bakedV && (changed || !cached)) renderHome(B);
+    if (page === 'home' && String(fresh.v) !== shownV) { renderHome(B); shownV = String(fresh.v); }
     if (page === 'services' && changed) renderServices(B);
   } catch {}
   track();

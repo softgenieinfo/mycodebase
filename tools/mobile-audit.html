@@ -1,0 +1,25 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Mobile audit</title>
+<style>body{margin:0;font:13px system-ui;background:#ddd;display:flex;gap:16px;padding:16px;align-items:flex-start}iframe{width:375px;height:812px;border:0;background:#fff;box-shadow:0 0 0 1px #999}pre{white-space:pre-wrap;max-width:700px}</style></head>
+<body><iframe id="f"></iframe><pre id="out"></pre>
+<script>
+// Loads each page at 375px and lists: sideways overflow, too-small tap targets, tiny text, clipped text.
+const PAGES = (new URLSearchParams(location.search).get('pages') || '/').split(',');
+const f = document.getElementById('f'), out = document.getElementById('out');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function audit(p) {
+  const [base, hash] = p.split('#'); const src = base + (base.includes('?') ? '&' : '?') + 'r=' + Math.random().toString(36).slice(2) + (hash ? '#' + hash : '');
+  f.src = src; await new Promise((r) => (f.onload = r)); await wait(+new URLSearchParams(location.search).get('wait') || 2500);
+  const d = f.contentDocument, w = f.contentWindow, W = w.innerWidth;
+  d.querySelectorAll('.rv').forEach((e) => e.classList.add('in'));
+  const name = (e) => (e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '')).slice(0, 60);
+  const vis = (e) => { const s = w.getComputedStyle(e); const r = e.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && r.width > 0 && r.height > 0 && !e.closest('[hidden],.marquee,.drawer:not(.show),.side'); };
+  const over = [...d.querySelectorAll('body *')].filter((e) => vis(e) && e.getBoundingClientRect().right > W + 1 && !e.closest('.tbl-wrap,.board,[style*="overflow"]')).map(name);
+  const taps = [...d.querySelectorAll('a,button,input,select,textarea,summary,[role=tab]')].filter((e) => vis(e) && e.type !== 'hidden' && e.type !== 'checkbox' && !e.closest('.prose,.crumbs,.ftr ul,p')).filter((e) => { const r = e.getBoundingClientRect(); return r.height < 36 || r.width < 32; }).map((e) => name(e) + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height) + ' "' + (e.textContent || e.value || e.placeholder || '').trim().slice(0, 20) + '"');
+  const tiny = [...d.querySelectorAll('body *')].filter((e) => vis(e) && e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(w.getComputedStyle(e).fontSize) < 12).map((e) => name(e) + ' ' + w.getComputedStyle(e).fontSize);
+  const clip = [...d.querySelectorAll('h1,h2,h3,b,strong,.btn,a')].filter((e) => vis(e) && e.scrollWidth > e.clientWidth + 2 && w.getComputedStyle(e).overflow === 'hidden' && !e.classList.contains('clip')).map(name);
+  const uniq = (a) => [...new Set(a)].slice(0, 12);
+  return `== ${p}  (doc ${d.documentElement.scrollWidth}px / view ${W}px)\n overflow: ${uniq(over).join(' | ') || '—'}\n small taps: ${uniq(taps).join(' | ') || '—'}\n tiny text: ${uniq(tiny).join(' | ') || '—'}\n clipped: ${uniq(clip).join(' | ') || '—'}\n`;
+}
+(async () => { let txt = ''; for (const p of PAGES) { txt += await audit(p); out.textContent = txt; } window.AUDIT_DONE = txt; })();
+</script></body></html>

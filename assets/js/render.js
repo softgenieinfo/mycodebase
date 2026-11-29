@@ -3,7 +3,14 @@
 
 export const SITE_URL = (globalThis.SG_CONFIG && globalThis.SG_CONFIG.site) || 'https://softgenie.sancharitrips.com';
 export const esc =(s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const icon = (n, cls = '') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${esc(n || 'bolt')}"/></svg>`;
+export const isVideo = (u) => /\.(mp4|webm)(\?|#|$)/i.test(String(u || ''));
+// picture or video; videos are muted, looping, inline and only play while visible (site.js)
+export const media = (u, cls = '', alt = '') => !u ? '' : isVideo(u)
+  ? `<video class="${cls}" src="${esc(u)}#t=0.1" muted loop playsinline preload="metadata" data-auto aria-hidden="true"></video>`
+  : `<img class="${cls}" src="${esc(u)}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
+export const icon = (n, cls = '') => /^(https?:|\/)/.test(String(n || ''))
+  ? `<img class="ic-img ${cls}" src="${esc(n)}" alt="" aria-hidden="true">`
+  : `<svg class="${cls}" aria-hidden="true"><use href="#i-${esc(n || 'bolt')}"/></svg>`;
 export const fmtDate = (d) => { try { return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); } catch { return ''; } };
 const arrow = icon('arrow');
 
@@ -154,7 +161,7 @@ ${ret.length ? `<div id="p-ret" role="tabpanel" aria-labelledby="t-ret" hidden><
 
 export function projects(list) {
   return (list || []).map((p) => `<a class="demo card-fx rv" href="${esc(p.url)}" target="_blank" rel="noopener">
-  <div class="shot ${esc(p.theme || 's1')}">${p.cover_url ? `<img src="${esc(p.cover_url)}" alt="" loading="lazy" decoding="async">` : ''}<span>${esc(p.title)}</span></div>
+  <div class="shot ${esc(p.theme || 's1')}">${media(p.cover_url)}<span>${esc(p.title)}</span></div>
   <div class="txt"><span class="tag">${esc(p.category)}</span><p>${esc(p.summary)}</p><span class="go">Visit live site ${arrow}</span></div>
 </a>`).join('');
 }
@@ -177,7 +184,7 @@ export function faqs(list) {
 
 export function postCards(list, opts = {}) {
   return (list || []).map((p, i) => `<a class="post-card card-fx rv" data-c="${catColor(p.category_slug, i)}" href="/blog/${esc(p.slug)}">
-  <div class="cover">${p.cover_url ? `<img src="${esc(p.cover_url)}" alt="" loading="lazy" decoding="async">` : `<div class="cover-art">${icon(catIcon(p.category_slug))}</div>`}</div>
+  <div class="cover">${p.cover_url ? media(p.cover_url, '', p.title) : `<div class="cover-art">${icon(catIcon(p.category_slug))}</div>`}</div>
   <div class="pc-body">
     <div class="pc-meta">${p.category ? `<span class="tag">${esc(p.category)}</span>` : ''}<span>${fmtDate(p.published_at)} · ${p.read_min || 3} min read</span></div>
     <h3>${esc(p.title)}</h3>
@@ -212,6 +219,44 @@ export function headerContacts(b) {
   return (b.contacts || []).filter((c) => c.show_header).slice(0, 3).map((c) => contactItem(c, 'tb')).join('');
 }
 
+/* ---------- offers & ads (picture, video or banner; the whole ad is one link) ---------- */
+const offerHref = (o) => o.cta_url || '#contact';
+const ext = (u) => /^https?:/.test(u) && !/softgenie/.test(u) ? ' target="_blank" rel="noopener"' : '';
+export const ends = (o) => (o.ends_at ? ` data-ends="${esc(o.ends_at)}"` : '');
+export function offerCard(o) {
+  return `<article class="offer card-fx" data-c="${esc(o.theme || 'magenta')}">
+  ${o.media_url ? `<div class="offer-media">${media(o.media_url, '', o.title)}</div>` : ''}
+  <div class="offer-body">
+    <div class="offer-top">${o.badge ? `<span class="offer-badge">${esc(o.badge)}</span>` : ''}<span class="offer-time"${ends(o)}></span></div>
+    <h3><a class="offer-link" href="${esc(offerHref(o))}" data-offer="${esc(o.id)}"${ext(offerHref(o))}>${esc(o.title)}</a></h3>
+    ${o.body ? `<p>${esc(o.body)}</p>` : ''}
+    <div class="offer-foot">${o.code ? `<button type="button" class="offer-code" data-copy="${esc(o.code)}" aria-label="Copy code ${esc(o.code)}">${esc(o.code)}<small>Tap to copy</small></button>` : ''}<span class="offer-cta">${esc(o.cta_label || 'Claim offer')} ${arrow}</span></div>
+  </div>
+</article>`;
+}
+export function offerBanner(o) {
+  return `<a class="offer-banner" data-c="${esc(o.theme || 'magenta')}" href="${esc(offerHref(o))}" data-offer="${esc(o.id)}"${ext(offerHref(o))}>
+  ${o.media_url ? media(o.media_url, 'ob-media', o.title) : ''}
+  <span class="ob-text">${o.badge ? `<span class="offer-badge">${esc(o.badge)}</span>` : ''}<b>${esc(o.title)}</b>${o.body ? `<span class="ob-body">${esc(o.body)}</span>` : ''}<span class="ob-row"><span class="offer-cta">${esc(o.cta_label || 'Claim offer')} ${arrow}</span>${o.code ? `<span class="ob-code">Code: <b>${esc(o.code)}</b></span>` : ''}<span class="offer-time"${ends(o)}></span></span></span>
+</a>`;
+}
+export function offerStrip(o) {
+  return `<div class="offer-strip" data-c="${esc(o.theme || 'magenta')}"><div class="wrap"><a href="${esc(offerHref(o))}" data-offer="${esc(o.id)}"${ext(offerHref(o))}>${o.badge ? `<b>${esc(o.badge)}</b>` : ''}<span>${esc(o.title)}</span>${o.code ? `<em>Code ${esc(o.code)}</em>` : ''}<span class="offer-time"${ends(o)}></span><u>${esc(o.cta_label || 'Claim offer')}</u></a><button type="button" class="os-x" data-strip-close aria-label="Close offer">×</button></div></div>`;
+}
+export function offerPopup(o) {
+  return `<div class="op-scrim" data-pop-close></div><div class="offer-pop" role="dialog" aria-modal="true" aria-label="${esc(o.title)}" data-c="${esc(o.theme || 'magenta')}">
+  <button type="button" class="op-x" data-pop-close aria-label="Close">×</button>
+  ${o.media_url ? `<div class="op-media">${media(o.media_url, '', o.title)}</div>` : ''}
+  <div class="op-body">${o.badge ? `<span class="offer-badge">${esc(o.badge)}</span>` : ''}<h3>${esc(o.title)}</h3>${o.body ? `<p>${esc(o.body)}</p>` : ''}
+  ${o.code ? `<button type="button" class="offer-code" data-copy="${esc(o.code)}">${esc(o.code)}<small>Tap to copy</small></button>` : ''}
+  <a class="btn btn-amber" href="${esc(offerHref(o))}" data-offer="${esc(o.id)}" data-pop-go${ext(offerHref(o))}>${esc(o.cta_label || 'Claim offer')} ${arrow}</a><span class="offer-time"${ends(o)}></span></div>
+</div>`;
+}
+
+/* ---------- banners (picture or video) ---------- */
+export const banner = (u, label = '') => (u ? `<div class="banner">${media(u, 'banner-media', label)}</div>` : '');
+export const heroMedia = (u) => (u ? `<div class="hero-media">${media(u, 'hero-media-el', 'Softgenie')}</div>` : '');
+
 /* ---------- service detail ---------- */
 export function serviceDetail(s, b) {
   const pk = (b.packages || []).filter((p) => p.service_slug === s.slug);
@@ -227,7 +272,7 @@ export function serviceDetail(s, b) {
         <div class="cta-row"><a class="btn btn-blue" href="#contact" data-pick="${esc(s.title)}">Get a free quote ${arrow}</a><a class="btn btn-line" href="#packages">See pricing</a></div>
       </div>
       <div class="ph-card">
-        ${s.cover_url ? `<img class="ph-img" src="${esc(s.cover_url)}" alt="" width="640" height="400">` : ''}
+        ${s.cover_url ? media(s.cover_url, 'ph-img', s.title) : ''}
         <dl class="facts">
           <div><dt>Starting from</dt><dd>${esc(s.price_from)}</dd></div>
           <div><dt>Timeline</dt><dd>${esc(s.timeline || 'On request')}</dd></div>
@@ -256,7 +301,7 @@ export function postBody(p, related = []) {
       <span class="share"><a href="https://wa.me/?text=${encodeURIComponent(p.title + ' ' + url)}" target="_blank" rel="noopener" aria-label="Share on WhatsApp">${icon('whatsapp')}</a><a href="https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}" target="_blank" rel="noopener" aria-label="Share on LinkedIn">${icon('linkedin')}</a><button type="button" data-copy="${esc(url)}" aria-label="Copy link">${icon('link')}</button></span>
     </div>
   </div></header>
-  ${p.cover_url ? `<div class="wrap narrow"><img class="post-cover" src="${esc(p.cover_url)}" alt="" width="1200" height="630"></div>` : ''}
+  ${p.cover_url ? `<div class="wrap narrow">${media(p.cover_url, 'post-cover', p.title)}</div>` : ''}
   <div class="wrap narrow post-grid">
     <div class="prose" id="postBody">${p.body || ''}</div>
   </div>

@@ -27,6 +27,14 @@ node dev-server.mjs   # preview at http://localhost:5190  (admin: /admin)
 - Code: **github.com/softgenieinfo/mycodebase** (branch `main`).
 - Deploy after changes: `node build.mjs`, then in `public/`: `npx vercel@latest deploy --prod --yes`.
 
+## Admin features (quick guide)
+- **Quick edit** (every website list): edit cells in place; each saves on its own, with Undo.
+- **Leads**: change status, deal value and follow-up date right in the list; pipeline board.
+- **Offers & ads**: picture, video or banner ads as home cards, a wide banner, a pop-up (once per visit) or a strip on every page; start/end dates with a countdown; clicks counted.
+- **Pictures & videos**: any picture field takes uploads (auto WebP); banner/cover fields also take MP4/WebM videos up to 50 MB, which play muted, looping and only while on screen.
+- **Settings → Banners & pictures**: home banner, services/blog page banners, social share picture.
+- `tools/mobile-audit.html`: copy into `public/` and open `/mobile-audit.html?pages=/,/blog` to check pages at 375 px.
+
 ## How live updates work
 - Every change made in the admin shows on the website immediately (pages refresh their data from Supabase on load).
 - Re-run `node build.mjs` and re-upload `public/` now and then (e.g. after new blog posts) so Google sees the newest text in the page source and the sitemap lists new pages.
