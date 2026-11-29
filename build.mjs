@@ -46,7 +46,7 @@ function head({ title, desc, url, image, type = 'website', ld = '', v = '' }) {
   const abs = (u) => (u && u.startsWith('/') ? SITE + u : u);
   const img = abs(image && !R.isVideo(image) ? image : '') || abs(S.og_image) || `${SITE}/assets/img/og-card.jpg`;
   return `<!doctype html>
-<html lang="en-IN"${v ? ` data-v="${v}"` : ''}>
+<html lang="en-IN" data-theme="${esc(R.THEMES[S.theme] ? S.theme : 'jade')}"${v ? ` data-v="${v}"` : ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -64,6 +64,9 @@ function head({ title, desc, url, image, type = 'website', ld = '', v = '' }) {
 <link rel="icon" href="/assets/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preconnect" href="${URL_}" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap">
 <link rel="preload" href="/assets/fonts/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/inter-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css?v=${V.css}">
@@ -171,28 +174,11 @@ write('index.html', `${head({ title: S.seo_title || 'Softgenie', desc: S.seo_des
 <body data-page="home">
 ${header()}
 <main>
-<section class="hero">
-  <div class="wrap hero-grid">
-    <div id="heroText">${R.heroText(S)}</div>
-    <div class="hero-visual" id="heroVisual" aria-hidden="true"${S.hero_media ? ` data-hm="${esc(S.hero_media)}"` : ''}>${S.hero_media ? R.heroMedia(S.hero_media) : `
-      <div class="console">
-        <div class="console-top"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span>softgenie / your-project</span></div>
-        <div class="console-body" id="build">
-          <div class="step"><i>1</i>Discovery call &amp; scope <em>Day 1</em></div>
-          <div class="step"><i>2</i>Wireframes approved <em>Design</em></div>
-          <div class="step"><i>3</i>Mobile-first pages built <em>Build</em></div>
-          <div class="step"><i>4</i>UPI / Razorpay checkout <em>Build</em></div>
-          <div class="step"><i>5</i>AI WhatsApp assistant on <em>AI</em></div>
-          <div class="step"><i>6</i>Speed &amp; SEO tuned <em>Test</em></div>
-          <div class="step"><i>7</i>Live on yourbrand.in <em>Launch</em></div>
-        </div>
-        <div class="console-foot"><b id="buildTxt">Building your product…</b><span class="bar"><i id="buildBar"></i></span></div>
-      </div>
-      <div class="float-card fc-1"><span class="ic">${R.icon('bolt')}</span><span><b>Fast by design</b>Lightweight pages</span></div>
-      <div class="float-card fc-2"><span class="ic">${R.icon('chat')}</span><span><b>New lead</b>via WhatsApp</span></div>`}
-    </div>
-  </div>
-</section>
+<section class="hero-slider" id="heroSlider" aria-roledescription="carousel" aria-label="Highlights" data-sec="${Number(S.slide_seconds) || 6}">${R.heroSlides(B.slides, S)}</section>
+
+<section class="stats-wrap" id="statsSec"${S.show_stats === false || !(B.stats || []).length ? ' hidden' : ''}><div class="wrap"><div class="stats" id="statList">${R.statCards(B.stats)}</div></div></section>
+
+<div class="ribbon" aria-hidden="true"><div class="ribbon-track">${(() => { const t = (B.services || []).map((s) => `<span>${esc(s.title)}</span><i>◆</i>`).join(''); return `<div>${t}</div><div>${t}</div>`; })()}</div></div>
 
 <div class="strip" id="indStrip" aria-label="Who we build for"${S.show_industries === false || !(B.industries || []).length ? ' hidden' : ''} style="--spd:${Number(S.industries_speed) || 45}s">
   <p id="indTitle">${esc(S.industries_title || 'Built for growing businesses')}</p>

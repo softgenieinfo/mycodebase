@@ -257,6 +257,50 @@ export function offerPopup(o) {
 </div>`;
 }
 
+/* ---------- themes: one brand colour + one accent, tinted canvas (never white) ---------- */
+export const THEMES = {
+  jade:    { name: 'Jade', note: 'Deep emerald + gold cloth (default)', brand: '#0b6e4f', accent: '#d9ae3c', canvas: '#ecf0e9' },
+  ember:   { name: 'Ember', note: 'Logo orange + gold', brand: '#e2560b', accent: '#fbbf24', canvas: '#f6efe8' },
+  royal:   { name: 'Royal Blue', note: 'Blue + amber', brand: '#1546d9', accent: '#f9b318', canvas: '#eceff6' },
+  emerald: { name: 'Emerald', note: 'Green + amber', brand: '#047857', accent: '#f59e0b', canvas: '#ebf2ee' },
+  plum:    { name: 'Plum', note: 'Violet + orange', brand: '#6d28d9', accent: '#f97316', canvas: '#f0edf6' },
+};
+
+/* ---------- hero slider ---------- */
+const VIS = {
+  console: () => `<div class="hv hv-console" aria-hidden="true"><div class="hv-top"><i></i><i></i><i></i><span>softgenie / your-project</span></div>
+    <ul>${['Discovery call & scope', 'Wireframes approved', 'Mobile-first pages built', 'UPI / Razorpay checkout', 'AI WhatsApp assistant on', 'Live on yourbrand.in'].map((t, i) => `<li style="--d:${i}"><b>✓</b>${t}</li>`).join('')}</ul>
+    <div class="hv-bar"><span>Building your product</span><em><i></i></em></div></div>`,
+  chat: () => `<div class="hv hv-chat" aria-hidden="true"><div class="hv-top hv-chat-top"><b>S</b><span>AI assistant · online</span></div>
+    <p class="m u" style="--d:0">Can I book a consultation this week?</p><p class="m b" style="--d:1">Of course! Thursday 10:30 AM or Friday 5 PM?</p>
+    <p class="m u" style="--d:2">Friday 5 PM please.</p><p class="m b" style="--d:3">Booked ✅ Reminder will reach you on WhatsApp.</p><p class="m s" style="--d:4">Lead captured → CRM updated</p></div>`,
+  speed: () => `<div class="hv hv-speed" aria-hidden="true"><svg viewBox="0 0 200 120"><path d="M20 110a80 80 0 0 1 160 0" class="g-bg"/><path d="M20 110a80 80 0 0 1 160 0" class="g-fg"/></svg>
+    <div class="hv-score"><b>Fast</b><span>mobile pages</span></div><div class="hv-rows"><span style="--w:92%">Speed</span><span style="--w:88%">SEO</span><span style="--w:96%">Mobile</span></div></div>`,
+  orbit: () => `<div class="hv hv-orbit" aria-hidden="true"><div class="core">S</div>${['Websites', 'Apps', 'Software', 'AI', 'SEO', 'Support'].map((t, i) => `<span class="sat" style="--i:${i}">${t}</span>`).join('')}<div class="ring r1"></div><div class="ring r2"></div></div>`,
+};
+export function heroSlides(list, s = {}) {
+  const slides = (list && list.length ? list : [{ title: s.hero_title || 'Rise Beyond Code.', highlight: s.hero_highlight || 'Invent the Next.', body: s.hero_text || '', cta1_label: 'Start your project', cta1_url: '#contact', visual: 'console' }]);
+  const n = slides.length;
+  return `<div class="hs-track">${slides.map((x, i) => `<article class="hs-slide${i === 0 ? ' on' : ''}" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${n}"${i ? ' aria-hidden="true"' : ''}>
+    ${x.visual === 'media' && x.media_url ? `<div class="hs-bg">${media(x.media_url, 'hs-media', x.title)}</div>` : ''}
+    <div class="wrap hs-grid">
+      <div class="hs-text">
+        ${x.eyebrow ? `<span class="hs-eyebrow">${esc(x.eyebrow)}</span>` : ''}
+        ${i === 0 ? '<h1' : '<h2'} class="hs-title">${esc(x.title)}${x.highlight ? ` <span class="hs-hl">${esc(x.highlight)}</span>` : ''}${i === 0 ? '</h1>' : '</h2>'}
+        ${x.body ? `<p class="hs-body">${esc(x.body)}</p>` : ''}
+        <div class="hs-cta">${x.cta1_label ? `<a class="btn btn-accent" href="${esc(x.cta1_url || '#contact')}"${i ? ' tabindex="-1"' : ''}>${esc(x.cta1_label)} ${arrow}</a>` : ''}${x.cta2_label ? `<a class="btn btn-glass" href="${esc(x.cta2_url || '#')}"${i ? ' tabindex="-1"' : ''}>${esc(x.cta2_label)}</a>` : ''}</div>
+      </div>
+      ${x.visual !== 'media' ? `<div class="hs-visual">${(VIS[x.visual] || VIS.console)()}</div>` : '<div></div>'}
+    </div>
+  </article>`).join('')}</div>
+  ${n > 1 ? `<div class="hs-ctrl wrap"><div class="hs-dots" role="tablist" aria-label="Choose slide">${slides.map((x, i) => `<button type="button" role="tab" class="hs-dot${i === 0 ? ' on' : ''}" data-go="${i}" aria-label="Slide ${i + 1}: ${esc(x.title)}" aria-selected="${i === 0}"><i></i></button>`).join('')}</div>
+  <span class="hs-count"><b>01</b> / ${String(n).padStart(2, '0')}</span>
+  <div class="hs-btns"><button type="button" class="hs-btn" data-prev aria-label="Previous slide">${icon('back')}</button><button type="button" class="hs-btn" data-pause aria-label="Pause slides"><span class="ps">❚❚</span></button><button type="button" class="hs-btn" data-next aria-label="Next slide">${arrow}</button></div></div>` : ''}`;
+}
+
+/* ---------- live number cards ---------- */
+export const statCards = (list) => (list || []).map((x) => `<div class="stat"><span class="stat-ic">${icon(x.icon || 'chart')}</span><span class="stat-num"><b class="stat-v" data-count="${Number(x.value) || 0}">${Number(x.value) || 0}</b>${x.suffix ? `<span class="stat-suf">${esc(x.suffix)}</span>` : ''}</span><span class="stat-l">${esc(x.label)}</span>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</div>`).join('');
+
 /* ---------- banners (picture or video) ---------- */
 export const banner = (u, label = '') => (u ? `<div class="banner">${media(u, 'banner-media', label)}</div>` : '');
 export const heroMedia = (u) => (u ? `<div class="hero-media">${media(u, 'hero-media-el', 'Softgenie')}</div>` : '');

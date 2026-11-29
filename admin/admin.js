@@ -1,4 +1,4 @@
-import { ICON_NAMES, sprite, esc, fmtDate, postBody } from '/assets/js/render.js';
+import { ICON_NAMES, sprite, esc, fmtDate, postBody, THEMES } from '/assets/js/render.js';
 
 const C = window.SG_CONFIG;
 const sb = window.supabase.createClient(C.url, C.anon, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
@@ -159,6 +159,7 @@ function fieldHtml(f, v) {
     }
     case 'icon': return `<div class="fld"${full}><span>${esc(f.label)}</span><input type="hidden" name="${f.k}" value="${esc(v || '')}"><div class="icons" data-icons="${f.k}">${ICON_NAMES.map((n) => `<button type="button" data-ic="${n}" class="${n === v ? 'on' : ''}" title="${n}" aria-label="${n}">${ic(n)}</button>`).join('')}<button type="button" class="ic-up${/^(https?:|\/)/.test(v || '') ? ' on' : ''}" data-icup="${f.k}" title="Upload your own picture" aria-label="Upload your own icon picture">${/^(https?:|\/)/.test(v || '') ? `<img src="${esc(v)}" alt="">` : ic('img')}</button></div><small>Pick an icon, or upload your own small picture (square works best).</small></div>`;
     case 'rich': return `<div class="fld"${full}><span>${esc(f.label)}</span><div data-rte="${f.k}"></div>${help}</div>`;
+    case 'theme': return `<div class="fld"${full}><span>${esc(f.label)}</span><div class="themes" role="radiogroup" aria-label="Website theme">${Object.entries(THEMES).map(([k, t]) => `<label class="theme-opt"><input type="radio" name="${f.k}" value="${k}"${(v || 'jade') === k ? ' checked' : ''}><span class="tw" style="--a:${t.brand};--b:${t.accent};--c:${t.canvas}"><i></i><b>${esc(t.name)}</b><small>${esc(t.note)}</small></span></label>`).join('')}</div><small>One brand colour plus one accent across the whole website. Pages are never plain white.</small></div>`;
     case 'datetime': return `<label class="fld"${full}><span>${esc(f.label)}</span><input class="in" type="datetime-local" name="${f.k}" value="${v ? toLocalDT(v) : ''}">${help}</label>`;
     case 'date': return `<label class="fld"${full}><span>${esc(f.label)}</span><input class="in" type="date" name="${f.k}" value="${esc(v || '')}">${help}</label>`;
     default: return `<label class="fld"${full}><span>${esc(f.label)}${cnt}</span><input class="in" type="${f.type === 'url' ? 'url' : f.type === 'email' ? 'email' : 'text'}" name="${f.k}" id="${id}" value="${esc(v ?? '')}"${req}${f.ph ? ` placeholder="${esc(f.ph)}"` : ''}>${help}</label>`;
@@ -211,6 +212,7 @@ function readFields(root, fields) {
   const o = {};
   for (const f of fields) {
     if (f.type === 'bool') o[f.k] = $(`[name="${f.k}"]`, root).checked;
+    else if (f.type === 'theme') o[f.k] = ($(`[name="${f.k}"]:checked`, root) || {}).value || 'jade';
     else if (f.type === 'lines') o[f.k] = $$(`[data-lines="${f.k}"] input`, root).map((i) => i.value.trim()).filter(Boolean);
     else if (f.type === 'number') o[f.k] = Number($(`[name="${f.k}"]`, root).value || 0);
     else if (f.type === 'rich') o[f.k] = sanitize(rtes.get(f.k).get());
@@ -272,6 +274,16 @@ const COL = {
   testimonials: { title: 'Testimonials', one: 'testimonial', icon: 'quote', label: 'name', desc: 'Only add real client words. The section hides itself when empty.',
     fields: [{ k: 'name', label: 'Client name', req: 1 }, { k: 'role', label: 'Role / company' }, { k: 'quote', label: 'What they said', type: 'textarea', full: 1, req: 1 }, { k: 'rating', label: 'Stars (1–5)', type: 'number', min: 1, maxv: 5 }, { k: 'photo_url', label: 'Photo', type: 'image', full: 1 }, vis],
     cols: [['name', 'Client'], ['role', 'Role', 'hm'], ['rating', 'Stars']], defaults: { rating: 5 } },
+  slides: { title: 'Hero slider', one: 'slide', icon: 'web', label: 'title', desc: 'The big scrolling banner at the top of the home page. Slides move on their own; visitors can swipe, drag or use arrows.',
+    fields: [{ k: 'eyebrow', label: 'Small line above the heading', ph: 'Websites · Apps · AI', full: 1 }, { k: 'title', label: 'Heading', req: 1, max: 40 }, { k: 'highlight', label: 'Heading — highlighted part', max: 40 }, { k: 'body', label: 'Text', type: 'textarea', rows: 3, full: 1, max: 200 },
+      { k: 'cta1_label', label: 'Main button', ph: 'Start your project' }, { k: 'cta1_url', label: 'Main button link', ph: '#contact' }, { k: 'cta2_label', label: 'Second button (optional)' }, { k: 'cta2_url', label: 'Second button link' },
+      { k: 'visual', label: 'Right-side visual', type: 'select', opts: [['console', 'Animated build panel'], ['chat', 'Animated AI chat'], ['speed', 'Speed & growth gauge'], ['orbit', 'Orbiting services'], ['media', 'My picture or video (below)']] },
+      { k: 'media_url', label: 'Picture or video (fills the background when “My picture or video” is chosen)', type: 'media', full: 1, help: 'Wide 1920×1080 works best. Videos play muted and looping; keep them short (under 10 MB) for fast loading.' }, vis],
+    cols: [['title', 'Heading'], ['highlight', 'Highlight', 'hm'], ['visual', 'Visual']], defaults: { visual: 'console', cta1_label: 'Start your project', cta1_url: '#contact' }, view: () => '/' },
+  stats: { title: 'Live numbers', one: 'number card', icon: 'chart', label: 'label', desc: 'Number cards under the slider. “Automatic” cards count from your real data and update by themselves.',
+    fields: [{ k: 'label', label: 'Label', req: 1 }, { k: 'sub', label: 'Small text' }, { k: 'source', label: 'Where the number comes from', type: 'select', full: 1, opts: [['won_projects', 'Automatic — leads marked “won”'], ['clients', 'Automatic — different clients won'], ['enquiries', 'Automatic — enquiries received'], ['articles', 'Automatic — blog articles published'], ['live_demos', 'Automatic — live demos shown'], ['services', 'Automatic — services offered'], ['manual', 'I type the number']] },
+      { k: 'value', label: 'Number (only for “I type the number”)', type: 'number', min: 0 }, { k: 'suffix', label: 'After the number', ph: '+ or %' }, { k: 'icon', label: 'Icon', type: 'icon', full: 1 }, vis],
+    cols: [['label', 'Card'], ['source', 'Source'], ['value', 'Typed number', 'hm']], defaults: { source: 'manual', value: 0, icon: 'chart' }, view: () => '/' },
   offers: { title: 'Offers & ads', one: 'offer', icon: 'megaphone', label: 'title', desc: 'Picture, video or banner ads. Each shows only while switched on and inside its dates. The whole ad is clickable; clicks are counted.',
     fields: [{ k: 'title', label: 'Headline', req: 1, full: 1, max: 70 }, { k: 'badge', label: 'Badge', ph: '20% OFF' }, { k: 'code', label: 'Coupon code (optional)', ph: 'DIWALI20' }, { k: 'body', label: 'Short text', type: 'textarea', rows: 3, full: 1, max: 180 },
       { k: 'placement', label: 'Where it shows', type: 'select', opts: [['home', 'Home page — offer cards'], ['banner', 'Home page — wide banner'], ['popup', 'Pop-up ad (once per visit)'], ['strip', 'Thin strip on every page']] },
@@ -783,6 +795,7 @@ async function pageMedia() {
 const SETTINGS = [
   ['General', [{ k: 'site_name', label: 'Business name' }, { k: 'tagline', label: 'Tagline' }, { k: 'footer_bio', label: 'Footer text', type: 'textarea', rows: 2, full: 1 }, { k: 'announcement', label: 'Top-bar announcement', full: 1, help: 'Short message in the blue top bar. Leave empty to hide.' }, { k: 'whatsapp_message', label: 'WhatsApp starting message', full: 1 }]],
   ['Home page — top section', [{ k: 'hero_badge', label: 'Small badge text', full: 1 }, { k: 'hero_title', label: 'Headline (dark part)' }, { k: 'hero_highlight', label: 'Headline (blue part)' }, { k: 'hero_text', label: 'Paragraph', type: 'textarea', rows: 3, full: 1 }, { k: 'hero_cta', label: 'Main button' }, { k: 'hero_cta2', label: 'Second button' }, { k: 'hero_facts', label: 'Three quick facts', type: 'facts', full: 1 }]],
+  ['Theme & look', [{ k: 'theme', label: 'Website theme', type: 'theme', full: 1 }, { k: 'slide_seconds', label: 'Seconds per hero slide', type: 'number', min: 3, maxv: 20 }, { k: 'show_stats', label: 'Show the live number cards', type: 'bool' }]],
   ['Banners & pictures', [{ k: 'hero_media', label: 'Home page banner (right side of the top section)', type: 'media', full: 1, help: 'Leave empty to keep the animated “building your product” panel.' }, { k: 'services_banner', label: 'Services page banner', type: 'media', full: 1 }, { k: 'blog_banner', label: 'Blog page banner', type: 'media', full: 1 }, { k: 'og_image', label: 'Picture shown when the site is shared (WhatsApp, LinkedIn…) — 1200×630', type: 'image', full: 1 }]],
   ['Offers & ads', [{ k: 'offers_title', label: 'Heading above the offer cards', ph: 'Offers running now' }, { k: 'show_offers', label: 'Show offers on the website', type: 'bool' }]],
   ['Built-for strip', [{ k: 'industries_title', label: 'Heading', ph: 'Built for growing businesses' }, { k: 'industries_speed', label: 'Scroll time (seconds — lower is faster)', type: 'number', min: 10, maxv: 120 }, { k: 'show_industries', label: 'Show the strip', type: 'bool' }]],
@@ -948,7 +961,7 @@ const NAV = () => [
   ['Overview', [['dashboard', 'Dashboard', 'dash'], ...(canLeads() ? [['leads', 'Leads', 'inbox']] : [])]],
   ...(canContent() ? [
     ['Blog', [['posts', 'Posts', 'pen'], ['c/categories', 'Categories', 'tag']]],
-    ['Website', [['c/services', 'Services', 'web'], ['c/packages', 'Packages', 'tag'], ['c/offers', 'Offers & ads', 'megaphone'], ['c/industries', 'Built-for strip', 'briefcase'], ['c/projects', 'Live demos', 'box'], ['c/testimonials', 'Testimonials', 'quote'], ['c/faqs', 'FAQs', 'help'], ['c/steps', 'Process', 'steps'], ['c/reasons', 'Why us', 'target'], ['c/pages', 'Pages', 'file'], ['media', 'Media', 'img']]],
+    ['Website', [['c/services', 'Services', 'web'], ['c/packages', 'Packages', 'tag'], ['c/slides', 'Hero slider', 'img'], ['c/stats', 'Live numbers', 'chart'], ['c/offers', 'Offers & ads', 'megaphone'], ['c/industries', 'Built-for strip', 'briefcase'], ['c/projects', 'Live demos', 'box'], ['c/testimonials', 'Testimonials', 'quote'], ['c/faqs', 'FAQs', 'help'], ['c/steps', 'Process', 'steps'], ['c/reasons', 'Why us', 'target'], ['c/pages', 'Pages', 'file'], ['media', 'Media', 'img']]],
   ] : []),
   ['Business', [...(canContent() ? [['c/contacts', 'Contacts', 'phone']] : []), ...(isManager() ? [['subscribers', 'Subscribers', 'mail'], ['settings', 'Settings', 'cog']] : []), ['team', 'Team & staff', 'users'], ['activity', 'Activity', 'act'], ['account', 'My account', 'user']]],
 ];

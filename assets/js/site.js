@@ -135,6 +135,7 @@ function applyChrome(b) {
   const fc = $('#ftrCols'); if (fc) fc.innerHTML = R.footerCols(b);
   pageBanner(b);
   offersChrome(b);
+  applyTheme(b.settings);
   const bio = $('#ftrBio'); if (bio && s.footer_bio) bio.textContent = s.footer_bio;
   const wa = R.waNumber(b);
   const waMsg = s.whatsapp_message || 'Hi Softgenie, I would like to discuss a project.';
@@ -153,6 +154,10 @@ function renderHome(b) {
   const s = b.settings || {};
   const set = (id, html, hideEmpty) => { const el = d.getElementById(id); if (!el) return; el.innerHTML = html; const sec = el.closest('[data-sec]'); if (sec && hideEmpty) sec.hidden = !html.trim(); };
   set('heroText', R.heroText(s));
+  const hsl = $('#heroSlider');
+  if (hsl) { hsl.dataset.sec = Number(s.slide_seconds) || 6; hsl.innerHTML = R.heroSlides(b.slides, s); initSlider(); }
+  const stl = $('#statList'), sts = $('#statsSec');
+  if (stl) { stl.innerHTML = R.statCards(b.stats); if (sts) sts.hidden = s.show_stats === false || !(b.stats || []).length; countUp(stl); }
   const offs = s.show_offers === false ? [] : (b.offers || []);
   const ol = $('#offerList'), ob = $('#offerBanners');
   if (ol) { ol.innerHTML = offs.filter((o) => o.placement === 'home').map(R.offerCard).join(''); $('#offers').hidden = !ol.children.length; }
@@ -186,6 +191,62 @@ function renderHome(b) {
   if (s.cta_title) { const t = $('#ctaTitle'); if (t) t.textContent = s.cta_title; }
   if (s.cta_text) { const t = $('#ctaText'); if (t) t.textContent = s.cta_text; }
   reveal();
+}
+
+/* ---------- theme ---------- */
+function applyTheme(s) { const t = s && s.theme; if (t && R.THEMES[t] && root.dataset.theme !== t) root.dataset.theme = t; }
+
+/* ---------- hero slider: auto, swipe/drag, keyboard, pause on hover/focus/hidden tab ---------- */
+let slider = null;
+function initSlider() {
+  const el = $('#heroSlider'); if (!el) return;
+  if (slider) slider.stop();
+  const ac = new AbortController(), sig = { signal: ac.signal }; // every listener is removed on re-init
+  const slides = $$('.hs-slide', el), dots = $$('.hs-dot', el), count = $('.hs-count b', el);
+  const n = slides.length; if (n < 2) { initVideos(el); return; }
+  const sec = Math.max(3, Math.min(20, +el.dataset.sec || 6));
+  el.style.setProperty('--sec', sec + 's');
+  let i = 0, timer = null, paused = still, hover = false;
+  const go = (k, user) => {
+    i = (k + n) % n;
+    slides.forEach((s, j) => { const on = j === i; s.classList.toggle('on', on); s.setAttribute('aria-hidden', on ? 'false' : 'true'); $$('a,button', s).forEach((a) => (on ? a.removeAttribute('tabindex') : a.setAttribute('tabindex', '-1'))); const v = $('video', s); if (v) { if (on && !still) { const p = v.play(); p && p.catch && p.catch(() => {}); } else v.pause(); } });
+    dots.forEach((d2, j) => { d2.classList.toggle('on', j === i); d2.setAttribute('aria-selected', j === i); d2.classList.remove('run'); });
+    if (count) count.textContent = String(i + 1).padStart(2, '0');
+    restart(user);
+  };
+  const restart = () => { clearTimeout(timer); dots.forEach((d2) => d2.classList.remove('run')); if (paused || hover || d.hidden) return; void (dots[i] && dots[i].offsetWidth); dots[i] && dots[i].classList.add('run'); timer = setTimeout(() => go(i + 1), sec * 1000); };
+  const setPaused = (p) => { paused = p; el.classList.toggle('paused', p); const pb = $('[data-pause]', el); if (pb) { pb.setAttribute('aria-label', p ? 'Play slides' : 'Pause slides'); pb.innerHTML = p ? '<span class="ps">▶</span>' : '<span class="ps">❚❚</span>'; } restart(); };
+  el.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-go],[data-prev],[data-next],[data-pause]'); if (!t) return;
+    if (t.hasAttribute('data-prev')) go(i - 1, true); else if (t.hasAttribute('data-next')) go(i + 1, true); else if (t.hasAttribute('data-pause')) setPaused(!paused); else go(+t.dataset.go, true);
+  }, sig);
+  el.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') { go(i - 1, true); e.preventDefault(); } if (e.key === 'ArrowRight') { go(i + 1, true); e.preventDefault(); } }, sig);
+  el.addEventListener('mouseenter', () => { hover = true; restart(); }, sig); el.addEventListener('mouseleave', () => { hover = false; restart(); }, sig);
+  el.addEventListener('focusin', () => { hover = true; restart(); }, sig); el.addEventListener('focusout', () => { hover = false; restart(); }, sig);
+  // swipe / drag
+  let x0 = null, y0 = 0, dx = 0;
+  el.addEventListener('pointerdown', (e) => { if (e.target.closest('a,button')) return; x0 = e.clientX; y0 = e.clientY; dx = 0; }, sig);
+  el.addEventListener('pointermove', (e) => { if (x0 === null) return; dx = e.clientX - x0; if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - y0)) el.classList.add('dragging'); }, sig);
+  const end = () => { if (x0 === null) return; el.classList.remove('dragging'); if (Math.abs(dx) > 50) go(i + (dx < 0 ? 1 : -1), true); x0 = null; };
+  el.addEventListener('pointerup', end, sig); el.addEventListener('pointercancel', end, sig); el.addEventListener('pointerleave', end, sig);
+  d.addEventListener('visibilitychange', () => restart(), sig);
+  initVideos(el); go(0);
+  slider = { stop() { clearTimeout(timer); ac.abort(); } };
+}
+
+/* ---------- live numbers: count up once when seen ---------- */
+function countUp(scope = d) {
+  $$('.stat-v[data-count]:not([data-done])', scope).forEach((el) => {
+    const target = +el.dataset.count || 0;
+    const run = () => {
+      el.dataset.done = '1'; if (still || target === 0) { el.textContent = target.toLocaleString('en-IN'); return; }
+      const t0 = performance.now(), dur = Math.min(1800, 600 + target * 8);
+      const step = (t) => { const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(target * e).toLocaleString('en-IN'); if (p < 1) requestAnimationFrame(step); };
+      el.textContent = '0'; requestAnimationFrame(step);
+    };
+    if (!io) return run();
+    const o = new IntersectionObserver((es) => { if (es[0].isIntersecting) { o.disconnect(); run(); } }, { threshold: 0.4 }); o.observe(el);
+  });
 }
 
 const heroOriginal = (() => { const hv = d.getElementById('heroVisual'); return hv && !hv.dataset.hm ? hv.innerHTML : ''; })();
@@ -398,7 +459,7 @@ function track() {
 const bundleP = rpc('site_bundle');
 async function boot() {
   reveal();
-  if (page === 'home') heroAnimations();
+  if (page === 'home') { heroAnimations(); initSlider(); countUp(); }
   bindLead(); bindNews();
   const cached = store.get('sg_bundle');
   const bakedV = root.dataset.v;
