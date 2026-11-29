@@ -249,7 +249,11 @@ async function loadBlog() {
   if (inp) inp.value = q;
   let categories = [];
   try { categories = await rest('categories?select=slug,name&order=sort'); } catch {}
-  cats.innerHTML = `<button class="cat${cat ? '' : ' on'}" data-cat="">All</button>` + categories.map((c) => `<button class="cat${c.slug === cat ? ' on' : ''}" data-cat="${R.esc(c.slug)}">${R.esc(c.name)}</button>`).join('');
+  const btn = (c) => `<button class="cat${c.slug === cat ? ' on' : ''}" data-cat="${R.esc(c.slug)}" data-c="${R.catColor(c.slug)}">${R.esc(c.name)}</button>`;
+  const topics = categories.filter((c) => !c.slug.startsWith('for-')), inds = categories.filter((c) => c.slug.startsWith('for-'));
+  cats.innerHTML = `<div class="cat-row"><button class="cat${cat ? '' : ' on'}" data-cat="">All</button>${topics.map(btn).join('')}</div>`
+    + (inds.length ? `<div class="cat-row ind-row"><span class="cat-lbl">By industry</span>${inds.map(btn).join('')}</div>` : '');
+  const onCat = cats.querySelector('.cat.on'); if (onCat && cat) onCat.scrollIntoView({ block: 'nearest', inline: 'center' });
 
   let first = true;
   async function run() {
@@ -277,6 +281,7 @@ async function loadBlog() {
   }
   const sync = () => { const p = new URLSearchParams(); if (cat) p.set('cat', cat); if (q) p.set('q', q); if (pg > 1) p.set('page', pg); history.replaceState(null, '', '/blog' + (p.toString() ? '?' + p : '')); };
   cats.addEventListener('click', (e) => { const b = e.target.closest('[data-cat]'); if (!b) return; cat = b.dataset.cat; pg = 1; $$('.cat', cats).forEach((x) => x.classList.toggle('on', x === b)); sync(); run(); });
+  if (cat) { const head = $('.page-hero h1'); const c = categories.find((x) => x.slug === cat); if (head && c && cat.startsWith('for-')) head.textContent = `Software guides for ${c.name}`; }
   pager.addEventListener('click', (e) => { const b = e.target.closest('[data-pg]'); if (!b) return; pg = +b.dataset.pg; sync(); run(); scrollTo({ top: list.offsetTop - 140 }); });
   let t; inp && inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { q = inp.value.trim(); pg = 1; sync(); run(); }, 300); });
   run();

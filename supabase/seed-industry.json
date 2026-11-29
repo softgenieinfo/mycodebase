@@ -1,0 +1,226 @@
+{
+ "cats": [
+  {
+   "slug": "for-clinics-doctors",
+   "name": "Clinics & Doctors",
+   "description": "Software guides for clinics & doctors.",
+   "sort": 100
+  },
+  {
+   "slug": "for-d2c-brands",
+   "name": "D2C Brands",
+   "description": "Software guides for d2c brands.",
+   "sort": 110
+  },
+  {
+   "slug": "for-coaching-institutes",
+   "name": "Coaching Institutes",
+   "description": "Software guides for coaching institutes.",
+   "sort": 120
+  },
+  {
+   "slug": "for-travel-brands",
+   "name": "Travel Brands",
+   "description": "Software guides for travel brands.",
+   "sort": 130
+  },
+  {
+   "slug": "for-retail-shops",
+   "name": "Retail Shops",
+   "description": "Software guides for retail shops.",
+   "sort": 140
+  },
+  {
+   "slug": "for-logistics",
+   "name": "Logistics",
+   "description": "Software guides for logistics.",
+   "sort": 150
+  },
+  {
+   "slug": "for-consultants",
+   "name": "Consultants",
+   "description": "Software guides for consultants.",
+   "sort": 160
+  },
+  {
+   "slug": "for-creators",
+   "name": "Creators",
+   "description": "Software guides for creators.",
+   "sort": 170
+  },
+  {
+   "slug": "for-startups",
+   "name": "Startups",
+   "description": "Software guides for startups.",
+   "sort": 180
+  },
+  {
+   "slug": "for-agencies",
+   "name": "Agencies",
+   "description": "Software guides for agencies.",
+   "sort": 190
+  }
+ ],
+ "posts": [
+  {
+   "slug": "software-for-clinics-and-doctors",
+   "title": "Why clinics and doctors need the right software in 2026",
+   "excerpt": "Online booking, WhatsApp reminders and digital records save a clinic hours every day and keep patients coming back. Here is what to put in place first.",
+   "body": "<p>Patients now search for a doctor on their phone, compare a few profiles and book with whoever makes it easiest. A clinic that still runs on phone calls and paper registers loses those patients before they ever walk in.</p><h2>What software changes for a clinic</h2><ul><li><strong>Online appointment booking</strong> with real available slots, so the front desk is not on the phone all day.</li><li><strong>WhatsApp confirmations and reminders</strong> that reduce no-shows.</li><li><strong>Digital patient records</strong> — visit history, prescriptions and reports in one place, searchable in seconds.</li><li><strong>Billing and receipts</strong> generated automatically, with UPI payments.</li><li><strong>A professional website</strong> showing the doctor’s qualifications, timings, location and reviews.</li></ul><h2>Where to start</h2><p>Begin with a fast website and online booking. Add WhatsApp reminders next, then digital records and billing. Each step pays for itself in staff time saved.</p><h2>Privacy matters</h2><p>Health information is sensitive. Choose systems with secure logins, role-based access for staff, encrypted storage and regular backups, and publish a clear privacy policy.</p><blockquote>The best clinic software is the one your receptionist enjoys using — simple, fast and on the phone they already carry.</blockquote><p><a href=\"/services/custom-software\">See our custom software for clinics</a> · <a href=\"/#contact\">Book a free 20-minute call</a></p>",
+   "cover_url": "/assets/img/blog/software-for-clinics-and-doctors.webp",
+   "cat": "for-clinics-doctors",
+   "tags": [
+    "clinics",
+    "doctors",
+    "healthcare",
+    "appointments"
+   ],
+   "read_min": 3,
+   "industry": "Clinics & Doctors"
+  },
+  {
+   "slug": "software-for-d2c-brands",
+   "title": "Why D2C brands must own their online store and data",
+   "excerpt": "Marketplaces bring traffic, but your own store brings margins, customer data and repeat orders. Here is the software stack a growing D2C brand needs.",
+   "body": "<p>Direct-to-consumer brands grow fastest when they own the relationship with the customer. Marketplaces are useful for reach, but they keep the customer data and take a large share of every sale.</p><h2>The essential D2C stack</h2><ul><li><strong>Your own fast online store</strong> with product pages that load instantly on mobile data.</li><li><strong>UPI, cards and COD</strong> through a trusted payment gateway.</li><li><strong>Order and inventory dashboard</strong> so stock never goes negative across channels.</li><li><strong>WhatsApp order updates</strong> — confirmation, dispatch and delivery.</li><li><strong>Customer data you own</strong>: who bought what, when, so you can bring them back.</li></ul><h2>Repeat orders are the real profit</h2><p>Simple automations — a reorder reminder, a thank-you message, a birthday offer — bring customers back without paying for ads again.</p><h2>Measure what matters</h2><p>Track conversion rate, average order value and repeat rate every month. Software that shows these numbers on one screen helps you decide where to spend.</p><p><a href=\"/services/website-development\">Build your D2C store with Softgenie</a> · <a href=\"/#contact\">Book a free 20-minute call</a></p>",
+   "cover_url": "/assets/img/blog/software-for-d2c-brands.webp",
+   "cat": "for-d2c-brands",
+   "tags": [
+    "d2c",
+    "ecommerce",
+    "online store",
+    "upi"
+   ],
+   "read_min": 3,
+   "industry": "D2C Brands"
+  },
+  {
+   "slug": "software-for-coaching-institutes",
+   "title": "Why coaching institutes need software for admissions, fees and classes",
+   "excerpt": "From enquiry to admission to fee reminders, the right software removes registers and spreadsheets so teachers can focus on teaching.",
+   "body": "<p>A growing coaching institute juggles enquiries, batches, attendance, fee instalments, test results and parent communication. Spreadsheets and registers break down quickly at that scale.</p><h2>What good institute software does</h2><ul><li><strong>Enquiry tracking</strong> — every call, walk-in and website lead followed up on time.</li><li><strong>Admissions and batches</strong> with seat limits and timetables.</li><li><strong>Fee management</strong> with instalments, UPI links and automatic reminders.</li><li><strong>Attendance and test results</strong> shared with parents on WhatsApp.</li><li><strong>Online classes and study material</strong> in one student portal or app.</li></ul><h2>Parents notice the difference</h2><p>Regular updates on attendance and marks build trust, and trust brings referrals — the cheapest admissions an institute can get.</p><h2>Start simple</h2><p>A clean website with an enquiry form and a fee-reminder system already saves hours every week. Add the student portal once the basics run smoothly.</p><p><a href=\"/services/custom-software\">Plan software for your institute</a> · <a href=\"/#contact\">Book a free 20-minute call</a></p>",
+   "cover_url": "/assets/img/blog/software-for-coaching-institutes.webp",
+   "cat": "for-coaching-institutes",
+   "tags": [
+    "coaching",
+    "education",
+    "lms",
+    "fees"
+   ],
+   "read_min": 3,
+   "industry": "Coaching Institutes"
+  },
+  {
+   "slug": "software-for-travel-brands",
+   "title": "Why travel brands need online booking and automation",
+   "excerpt": "Travellers decide fast and book on their phones. A travel brand with instant booking, payments and WhatsApp updates wins the trip.",
+   "body": "<p>Most trips are planned on a phone, often late at night. If a traveller cannot see dates, prices and availability right away — and book in a few taps — they move on to another brand.</p><h2>The software a travel brand needs</h2><ul><li><strong>A fast, photo-rich website</strong> with clear itineraries and inclusions.</li><li><strong>Online booking</strong> with seat or room availability and departure dates.</li><li><strong>Secure part-payment</strong> through UPI and cards, with balance reminders.</li><li><strong>WhatsApp updates</strong> — booking confirmation, packing list, pickup details.</li><li><strong>A simple admin</strong> to publish new trips, change prices and see bookings.</li></ul><h2>Automation keeps the team small</h2><p>Confirmations, reminders and feedback requests can all run on their own, so your team spends its time creating great trips instead of answering the same messages.</p><h2>Reviews and photos sell the next trip</h2><p>Collect reviews and traveller photos after every trip and show them on the website. Real experiences convince new travellers better than any advert.</p><p><a href=\"/services/website-development\">Build your travel booking website</a> · <a href=\"/#contact\">Book a free 20-minute call</a></p>",
+   "cover_url": "/assets/img/blog/software-for-travel-brands.webp",
+   "cat": "for-travel-brands",
+   "tags": [
+    "travel",
+    "booking",
+    "tours",
+    "upi"
+   ],
+   "read_min": 3,
+   "industry": "Travel Brands"
+  },
+  {
+   "slug": "software-for-retail-shops",
+   "title": "Why retail shops need billing, stock and online ordering software",
+   "excerpt": "Billing, stock tracking and a simple online catalogue help a local shop compete with big chains — without changing how the shop works.",
+   "body": "<p>Local shops win on trust and service, but they lose time and money on manual billing, guesswork stock and missed online orders. The right software fixes all three.</p><h2>What changes with good retail software</h2><ul><li><strong>Fast billing</strong> with barcodes, GST invoices and UPI on the counter.</li><li><strong>Live stock levels</strong> so you reorder before items run out.</li><li><strong>Reports</strong> showing best sellers, slow movers and daily profit.</li><li><strong>An online catalogue</strong> customers can browse and order from on WhatsApp.</li><li><strong>Customer list</strong> for festive offers and loyalty rewards.</li></ul><h2>Stock is money</h2><p>Knowing exactly what is on the shelf stops over-ordering and dead stock. Even small shops free up cash once stock is tracked properly.</p><h2>Online does not mean complicated</h2><p>A simple catalogue with WhatsApp ordering and home delivery brings neighbourhood orders without the cost of a big marketplace.</p><p><a href=\"/services/custom-software\">Get billing and stock software for your shop</a> · <a href=\"/#contact\">Book a free 20-minute call</a></p>",
+   "cover_url": "/assets/img/blog/software-for-retail-shops.webp",
+   "cat": "for-retail-shops",
+   "tags": [
+    "retail",
+    "billing",
+    "inventory",
+    "pos"
+   ],
+   "read_min": 3,
+   "industry": "Retail Shops"
+  },
+  {
+   "slug": "software-for-logistics-companies",
+   "title": "Why logistics companies need tracking and dispatch software",
+   "excerpt": "Live tracking, digital proof of delivery and automatic customer updates cut calls, delays and disputes for logistics businesses.",
+   "body": "<p>In logistics, every phone call asking “where is my shipment?” costs time. Every lost delivery slip can turn into a payment dispute. Software turns that chaos into a clear, trackable flow.</p><h2>Core logistics software</h2><ul><li><strong>Booking and dispatch</strong> — assign vehicles and drivers in a few clicks.</li><li><strong>Live tracking</strong> shared with customers through a link.</li><li><strong>Driver app</strong> for pickup and delivery confirmation with photos and signatures.</li><li><strong>Digital proof of delivery</strong> and automatic invoices.</li><li><strong>Reports</strong> on trips, fuel, delays and vehicle use.</li></ul><h2>Fewer calls, faster payments</h2><p>When customers can see status themselves and receive proof of delivery instantly, support calls drop and invoices get paid sooner.</p><h2>Built around your routes</h2><p>Every transport business runs differently. Custom software can match your exact process instead of forcing you into a generic tool.</p><p><a href=\"/services/custom-software\">Talk to us about logistics software</a> · <a href=\"/#contact\">Book a free 20-minute call</a></p>",
+   "cover_url": "/assets/img/blog/software-for-logistics-companies.webp",
+   "cat": "for-logistics",
+   "tags": [
+    "logistics",
+    "transport",
+    "tracking",
+    "dispatch"
+   ],
+   "read_min": 3,
+   "industry": "Logistics"
+  },
+  {
+   "slug": "software-for-consultants",
+   "title": "Why consultants need a professional website and client portal",
+   "excerpt": "A sharp website, online booking and a simple client portal help consultants win trust, save admin time and look as professional as their advice.",
+   "body": "<p>Clients choose a consultant they trust. Before the first call, most of them check the website and LinkedIn. A clear, professional online presence does a lot of the selling for you.</p><h2>What a consultant’s software should include</h2><ul><li><strong>A professional website</strong> with services, case studies and a clear way to book.</li><li><strong>Online booking</strong> for discovery calls, synced with your calendar.</li><li><strong>Proposals and invoices</strong> generated from templates, payable online.</li><li><strong>A client portal</strong> to share documents, notes and progress securely.</li><li><strong>An AI assistant</strong> that answers common questions and books calls while you are busy.</li></ul><h2>Less admin, more billable time</h2><p>Scheduling, follow-ups and invoicing eat hours every week. Automating them returns that time to client work.</p><h2>Show your expertise</h2><p>Short articles and case studies on your website show how you think and help clients find you on Google.</p><p><a href=\"/services/digital-portfolios\">Get a professional consultant website</a> · <a href=\"/#contact\">Book a free 20-minute call</a></p>",
+   "cover_url": "/assets/img/blog/software-for-consultants.webp",
+   "cat": "for-consultants",
+   "tags": [
+    "consultants",
+    "professional services",
+    "portfolio",
+    "booking"
+   ],
+   "read_min": 3,
+   "industry": "Consultants"
+  },
+  {
+   "slug": "software-for-creators",
+   "title": "Why creators need their own website, not just social media",
+   "excerpt": "Social platforms can change overnight. Your own website, email list and booking page give creators a home they fully control.",
+   "body": "<p>Creators build audiences on platforms they do not own. An algorithm change or a locked account can cut off reach overnight. A personal website is the one place you fully control.</p><h2>What a creator’s website should do</h2><ul><li><strong>Showcase your best work</strong> — videos, photos, writing — in one fast, beautiful page.</li><li><strong>Collaboration enquiries</strong> through a simple form brands can use.</li><li><strong>A media kit</strong> with your niche, audience and past collaborations.</li><li><strong>Email or WhatsApp list</strong> so you can reach fans directly.</li><li><strong>Sell directly</strong> — courses, presets, merchandise or paid sessions with UPI.</li></ul><h2>Look professional to brands</h2><p>Brands prefer creators who make collaboration easy. A clean site with clear rates and a contact form often wins the deal.</p><h2>Fast and mobile-first</h2><p>Your audience lives on phones. The site must load instantly and look great on a small screen.</p><p><a href=\"/services/digital-portfolios\">Build your creator website</a> · <a href=\"/#contact\">Book a free 20-minute call</a></p>",
+   "cover_url": "/assets/img/blog/software-for-creators.webp",
+   "cat": "for-creators",
+   "tags": [
+    "creators",
+    "personal brand",
+    "portfolio",
+    "website"
+   ],
+   "read_min": 3,
+   "industry": "Creators"
+  },
+  {
+   "slug": "software-for-startups",
+   "title": "Why startups should build an MVP first, the smart way",
+   "excerpt": "A focused minimum viable product tests your idea with real users quickly and cheaply. Here is how to plan an MVP that can grow.",
+   "body": "<p>Many startups spend months building features nobody asked for. A <strong>minimum viable product (MVP)</strong> flips that: build the smallest version that solves the core problem, put it in front of real users, and learn fast.</p><h2>What a good MVP includes</h2><ul><li><strong>One core workflow</strong> done really well.</li><li><strong>Sign-up and login</strong> that just works.</li><li><strong>An admin panel</strong> so your team can support users from day one.</li><li><strong>Analytics</strong> to see what users actually do.</li><li><strong>Payments</strong> if you want to validate that people will pay.</li></ul><h2>Build to grow</h2><p>Cutting scope is good; cutting quality is not. A clean architecture, a proper database and secure logins mean the MVP can grow into the real product instead of being thrown away.</p><h2>Web app or mobile app?</h2><p>Many MVPs start as a fast web app or progressive web app, then move to native apps once usage proves the need. We help you choose honestly.</p><p><a href=\"/services/app-development\">Plan your MVP with Softgenie</a> · <a href=\"/#contact\">Book a free 20-minute call</a></p>",
+   "cover_url": "/assets/img/blog/software-for-startups.webp",
+   "cat": "for-startups",
+   "tags": [
+    "startups",
+    "mvp",
+    "app development",
+    "saas"
+   ],
+   "read_min": 3,
+   "industry": "Startups"
+  },
+  {
+   "slug": "software-for-agencies",
+   "title": "Why agencies need project, client and reporting software",
+   "excerpt": "Agencies grow by delivering on time and showing results. Software for projects, client approvals and reporting keeps every account on track.",
+   "body": "<p>Agencies juggle many clients, deadlines and approvals at once. When everything lives in chats and spreadsheets, details slip and clients feel it.</p><h2>Software that helps agencies scale</h2><ul><li><strong>Project and task tracking</strong> with owners and due dates for every deliverable.</li><li><strong>Client approval portal</strong> for designs, posts and copy — no more lost feedback.</li><li><strong>Automated reports</strong> that pull campaign results into a clean monthly summary.</li><li><strong>Lead and proposal tracking</strong> for new business.</li><li><strong>White-label websites and dashboards</strong> delivered to clients under your brand.</li></ul><h2>Results clients can see</h2><p>Clients stay when they see clear results. A live dashboard or a tidy monthly report shows the value you deliver.</p><h2>Partner instead of hiring</h2><p>Agencies often partner with a development team for websites, apps and automations. We work white-label with agencies who want to offer more without growing headcount.</p><p><a href=\"/services/custom-software\">Partner with Softgenie</a> · <a href=\"/#contact\">Book a free 20-minute call</a></p>",
+   "cover_url": "/assets/img/blog/software-for-agencies.webp",
+   "cat": "for-agencies",
+   "tags": [
+    "agencies",
+    "marketing",
+    "project management",
+    "reporting"
+   ],
+   "read_min": 3,
+   "industry": "Agencies"
+  }
+ ]
+}

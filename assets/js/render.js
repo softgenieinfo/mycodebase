@@ -73,7 +73,9 @@ const CYCLE = ['blue', 'violet', 'teal', 'magenta', 'coral', 'emerald', 'amber',
 export const svcColor = (s, i = 0) => SVC_C[s && s.icon] || CYCLE[i % CYCLE.length];
 const SLUG_C = { 'website-development': 'blue', 'app-development': 'violet', 'custom-software': 'teal', 'ai-solutions': 'magenta', 'digital-portfolios': 'coral', 'maintenance-support': 'emerald' };
 export const slugColor = (slug, i = 0) => SLUG_C[slug] || CYCLE[i % CYCLE.length];
-const CAT_C = { websites: 'blue', 'ai-automation': 'magenta', 'business-growth': 'emerald' };
+const CAT_C = { websites: 'blue', 'ai-automation': 'magenta', 'business-growth': 'emerald', 'mobile-apps': 'violet', 'cloud-devops': 'teal', security: 'coral', 'design-ux': 'amber',
+  'for-clinics-doctors': 'blue', 'for-d2c-brands': 'violet', 'for-coaching-institutes': 'teal', 'for-travel-brands': 'magenta', 'for-retail-shops': 'coral',
+  'for-logistics': 'emerald', 'for-consultants': 'amber', 'for-creators': 'indigo', 'for-startups': 'blue', 'for-agencies': 'violet' };
 export const catColor = (slug, i = 0) => CAT_C[slug] || CYCLE[(i + 3) % CYCLE.length];
 
 /* ---------- contacts helpers ---------- */
@@ -124,8 +126,9 @@ export function heroText(s) {
 }
 
 export function industries(list) {
-  const chips = (list || []).map((x, k) => `<span class="ind" data-c="${CYCLE[k % CYCLE.length]}">${icon(x.icon)}${esc(x.name)}</span>`).join('');
-  return `<div class="marquee">${chips}<span class="dup" aria-hidden="true">${chips}</span></div>`;
+  const chip = (x, k, dup) => `<a class="ind" data-c="${CYCLE[k % CYCLE.length]}" href="${esc(x.link || '/blog')}"${dup ? ' tabindex="-1"' : ''} title="Read: why software matters for ${esc(x.name)}">${icon(x.icon)}<span>${esc(x.name)}</span><svg class="ind-go" aria-hidden="true"><use href="#i-arrow"/></svg></a>`;
+  const items = (list || []);
+  return `<div class="marquee">${items.map((x, k) => chip(x, k)).join('')}<span class="dup" aria-hidden="true">${items.map((x, k) => chip(x, k, true)).join('')}</span></div>`;
 }
 
 export function serviceCards(list) {
@@ -193,7 +196,8 @@ export function postCards(list, opts = {}) {
   </div>
 </a>`).join('');
 }
-function catIcon(slug) { return { websites: 'web', 'ai-automation': 'ai', 'business-growth': 'chart' }[slug] || 'doc'; }
+function catIcon(slug) { return { websites: 'web', 'ai-automation': 'ai', 'business-growth': 'chart', 'mobile-apps': 'app', 'cloud-devops': 'cloud', security: 'shield', 'design-ux': 'target',
+  'for-clinics-doctors': 'clinic', 'for-d2c-brands': 'cart', 'for-coaching-institutes': 'cap', 'for-travel-brands': 'plane', 'for-retail-shops': 'store', 'for-logistics': 'truck', 'for-consultants': 'briefcase', 'for-creators': 'camera', 'for-startups': 'rocket', 'for-agencies': 'megaphone' }[slug] || 'doc'; }
 
 export function serviceOptions(b) {
   const names = [...(b.packages || []).map((p) => p.name), ...(b.services || []).map((s) => s.title)];

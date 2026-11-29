@@ -196,6 +196,7 @@ ${header()}
 
 <div class="strip" id="indStrip" aria-label="Who we build for"${S.show_industries === false || !(B.industries || []).length ? ' hidden' : ''} style="--spd:${Number(S.industries_speed) || 45}s">
   <p id="indTitle">${esc(S.industries_title || 'Built for growing businesses')}</p>
+  <span class="strip-hint">Tap your industry to see how software helps it grow</span>
   <div class="strip-mask" id="indList">${R.industries(B.industries)}</div>
 </div>
 

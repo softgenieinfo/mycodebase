@@ -757,3 +757,27 @@ video[data-auto].ready,video[data-auto][data-ready]:not(.ready){opacity:1}
   .offer-strip{font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){.op-wrap,.offer-pop{transition:none}}
+
+/* ===== Built-for strip: clickable chips that open the industry guides ===== */
+.ind{cursor:pointer;text-decoration:none;position:relative;transition:transform .2s,box-shadow .2s,border-color .2s,background .2s,padding .2s}
+.ind .ind-go{width:0;height:16px;opacity:0;color:var(--c);transition:width .2s,opacity .2s,margin .2s;flex:0 0 auto}
+.ind:hover,.ind:focus-visible{transform:translateY(-3px);background:#fff;border-color:var(--c);box-shadow:0 14px 26px -16px var(--c)}
+.ind:hover .ind-go,.ind:focus-visible .ind-go{width:16px;opacity:1;margin-left:-2px}
+.ind:active{transform:translateY(-1px) scale(.98)}
+.ind:focus-visible{outline:3px solid var(--c);outline-offset:3px}
+.strip:hover .marquee,.strip:focus-within .marquee{animation-play-state:paused}
+.strip p{margin-bottom:6px}
+.strip .strip-hint{display:block;text-align:center;font-size:13px;color:var(--muted);margin-bottom:14px}
+/* blog filter rows */
+.cats{display:grid;gap:10px;flex:1 1 100%}
+.cat-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cat-lbl{font-size:13px;font-weight:700;color:var(--muted);margin-right:4px}
+.ind-row .cat{background:var(--ct,var(--paper));border-color:color-mix(in srgb,var(--c,#7c3aed) 25%,var(--line));color:var(--cd,var(--ink))}
+.ind-row .cat.on{background:linear-gradient(120deg,var(--cd),var(--c));color:#fff;border-color:transparent}
+.cat{min-height:40px}
+@media (max-width:600px){
+  .cat-row{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+  .cat-row::-webkit-scrollbar{display:none}
+  .cat{white-space:nowrap}
+}
+.cat-lbl{white-space:nowrap;flex:0 0 auto}
