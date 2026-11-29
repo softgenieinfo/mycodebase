@@ -812,7 +812,7 @@ async function pageSettings() {
   const v = Object.fromEntries(data.map((r) => [r.key, r.value]));
   box.innerHTML = `<div class="ph"><div><h1>Website settings</h1><p>Changes go live on the website as soon as you save.</p></div><div class="acts"><a class="btn" href="/" target="_blank">${ic('ext')} View site</a><button class="btn pri" id="saveSet">Save settings</button></div></div>
   <form id="sf" onsubmit="return false" style="display:grid;gap:16px">${SETTINGS.map(([t, fs]) => `<div class="card"><h2>${esc(t)}</h2><div class="grid2">${fs.map((f) => (f.type === 'facts' ? factsHtml(f, v[f.k] || []) : fieldHtml(f, v[f.k]))).join('')}</div></div>`).join('')}
-  <div class="card"><h2>Contacts, phones &amp; emails</h2><p class="muted">Managed in <a href="#/c/contacts" style="color:var(--blue);font-weight:600">Contacts &amp; social</a> — add as many as you need and pick where each shows.</p></div></form>`;
+  <div class="card"><h2>Colours &amp; patterns</h2><p class="muted">Pick your own colours, one colour or two-colour split, and several patterns per page in the <a href="#/design" style="color:var(--blue);font-weight:600">Design studio</a>.</p></div><div class="card"><h2>Contacts, phones &amp; emails</h2><p class="muted">Managed in <a href="#/c/contacts" style="color:var(--blue);font-weight:600">Contacts &amp; social</a> — add as many as you need and pick where each shows.</p></div></form>`;
   const sf = $('#sf'); bindFields(sf);
   sf.addEventListener('click', (e) => { if (e.target.closest('[data-addfact]')) { $('.facts-ed', sf).insertAdjacentHTML('beforeend', factRow({})); } if (e.target.closest('[data-delfact]')) e.target.closest('.fr').remove(); });
   $('#saveSet').onclick = async () => {
@@ -826,6 +826,123 @@ async function pageSettings() {
 }
 const factRow = (f) => `<div class="fr"><input class="in" data-fv value="${esc(f.value || '')}" placeholder="3–5 days"><input class="in" data-fl value="${esc(f.label || '')}" placeholder="Portfolio sites live"><button type="button" class="btn ic ghost" data-delfact aria-label="Remove">${ic('close')}</button></div>`;
 const factsHtml = (f, list) => `<div class="fld" style="grid-column:1/-1"><span>${esc(f.label)}</span><div class="facts-ed">${list.map(factRow).join('')}</div><button type="button" class="btn sm" data-addfact>${ic('plus')} Add fact</button></div>`;
+
+/* =================== design studio (colours + patterns per page) =================== */
+const DZ_COLORS = [['left', 'Left half / main colour', '#0f5257'], ['right', 'Right half', '#7a3412'], ['accent', 'Buttons & highlights', '#f99a2c'], ['seamA', 'Seam line (light)', '#ffc27a'], ['seamB', 'Seam line (deep)', '#e2560b'], ['pattern', 'Pattern lines', '#f6a04d'], ['canvas', 'Page background', '#f3eee7']];
+const DZ_TABS = [['all', 'All pages'], ['home', 'Home'], ['services', 'Services list'], ['service', 'Each service'], ['blog', 'Blog list'], ['post', 'Each article'], ['page', 'Policy pages']];
+const dzGet = (o, p) => p.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
+const dzSet = (o, p, v) => { const ks = p.split('.'); let a = o; ks.slice(0, -1).forEach((k, i) => { if (a[k] == null) a[k] = /^\d+$/.test(ks[i + 1]) ? [] : {}; a = a[k]; }); a[ks.at(-1)] = v; };
+
+async function pageDesign() {
+  const box = $('#content');
+  if (!isManager()) { box.innerHTML = '<div class="empty">Only owners and admins can change the design.</div>'; return; }
+  box.innerHTML = loading();
+  const D = await import('/assets/js/design.js');
+  const { data, error } = await sb.from('settings').select('key,value').in('key', ['design', 'theme']);
+  if (error) { box.innerHTML = `<div class="empty">${esc(errMsg(error))}</div>`; return; }
+  const got = Object.fromEntries(data.map((r) => [r.key, r.value]));
+  let ds = structuredClone(got.design && typeof got.design === 'object' ? got.design : {}); ds.colors ||= {}; ds.pages ||= {}; ds.custom ||= [];
+  let saved = JSON.stringify(ds), tab = 'all';
+  const dirty = () => JSON.stringify(ds) !== saved;
+
+  const patOpts = (v) => `<optgroup label="Patterns">${Object.entries(D.SHAPES).map(([k, s]) => `<option value="${k}"${v === k ? ' selected' : ''}>${esc(s[0])}</option>`).join('')}</optgroup>${ds.custom.length ? `<optgroup label="Your patterns">${ds.custom.map((c) => `<option value="${esc(c.id)}"${v === c.id ? ' selected' : ''}>${esc(c.name || 'My pattern')}</option>`).join('')}</optgroup>` : ''}`;
+  const swatch = (L, bg = '#5a240b') => { const p = D.patternUrl(L, ds.custom, ds.colors.pattern || '#f6a04d'); return `<i class="dz-sw" style="${esc(`background:${p ? (p.image ? `${p.url} 0 0/${Math.round(p.tile / 2)}px auto repeat,` : `${p.url} 0 0/100% 100% no-repeat,`) : ''}${bg}`)}"></i>`; };
+  const range = (path, label, min, max, def, unit = '%') => { const v = dzGet(ds, path) ?? def; return `<label class="dz-r"><span>${label} <b data-out="${path}">${v}${unit}</b></span><input type="range" min="${min}" max="${max}" value="${v}" data-p="${path}" data-num></label>`; };
+  const colorIn = (path, def, auto = true) => { const v = dzGet(ds, path) || ''; return `<span class="dz-c"><input type="color" value="${esc(v || def)}" data-p="${path}" aria-label="Colour"><input class="in" value="${esc(v)}" placeholder="${auto ? 'theme' : def}" data-p="${path}" data-hex maxlength="7"></span>`; };
+  const layerRow = (base, i, L, kind = 'layer') => `<div class="dz-layer">
+      ${swatch(L)}
+      <label class="fld"><span>${kind === 'layer' ? (i === 0 ? 'Pattern (moves)' : 'Pattern') : 'Pattern'}</span><select class="sel" data-p="${base}.key" data-re>${patOpts(L.key)}</select></label>
+      ${kind === 'layer' ? `<label class="fld"><span>Where</span><select class="sel" data-p="${base}.side" data-re>${[['right', 'Right half'], ['left', 'Left half'], ['full', 'Whole banner']].map(([v, l]) => `<option value="${v}"${(L.side || 'right') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
+      <label class="fld"><span>Colour</span>${colorIn(base + '.color', ds.colors.pattern || '#f6a04d')}</label>
+      <div class="dz-rs">${range(base + '.strength', 'Strength', 10, 300, 100)}${range(base + '.size', 'Size', 25, 400, 100)}${range(base + '.angle', 'Angle', 0, 180, 0, '°')}</div>
+      ${kind === 'layer' ? `<button type="button" class="btn ic ghost" data-dellayer="${i}" aria-label="Remove pattern">${ic('close')}</button>` : ''}
+    </div>`;
+
+  const pageCard = () => {
+    const P = ds.pages[tab] || {}; const def = D.DEFAULT_PAGE[tab === 'all' ? 'services' : tab] || D.DEFAULT_PAGE.page;
+    const on = !!P.on, style = P.style || def.style;
+    const layers = P.layers?.length ? P.layers : def.layers.map((l) => ({ ...l }));
+    const base = `pages.${tab}`;
+    return `<div class="dz-top"><label class="sw"><input type="checkbox" data-p="${base}.on" data-bool data-re${on ? ' checked' : ''}><i></i>${tab === 'all' ? 'Use this design on every page (pages with their own design keep theirs)' : 'Give this page its own design'}</label>${on ? `<button type="button" class="btn sm" data-resetpage>Back to the built-in look</button>` : ''}</div>
+    ${on ? `<div class="dz-grid">
+      <div class="fld"><span>Style</span><div class="seg" role="radiogroup">${[['split', 'Two colours, split'], ['solid', 'One colour'], ['blend', 'Two colours, blended']].map(([v, l]) => `<button type="button" role="radio" aria-checked="${style === v}" class="${style === v ? 'on' : ''}" data-style="${v}">${l}</button>`).join('')}</div></div>
+      ${style === 'split' ? range(base + '.seam', 'Where the colours meet', 25, 85, P.seam ?? def.seam) : ''}
+      <label class="fld"><span>Pattern motion</span><select class="sel" data-p="${base}.motion">${[['down', 'Slow drift down'], ['up', 'Slow drift up'], ['breathe', 'Gentle glow'], ['still', 'Still']].map(([v, l]) => `<option value="${v}"${(P.motion || def.motion) === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+    </div>
+    <h3 class="dz-h">Banner patterns <small>Layer up to 4. The first one moves; the rest stay still.</small></h3>
+    <div class="dz-layers">${layers.map((L, i) => layerRow(`${base}.layers.${i}`, i, L)).join('')}</div>
+    ${layers.length < 4 ? `<button type="button" class="btn sm" data-addlayer>${ic('plus')} Add pattern layer</button>` : ''}
+    <h3 class="dz-h">Wide bands <small>Coloured sections lower on the page.</small></h3>${layerRow(`${base}.band`, 0, P.band || def.band, 'band')}
+    <h3 class="dz-h">Call-to-action boxes</h3>${layerRow(`${base}.cta`, 0, P.cta || def.cta, 'cta')}` : `<p class="muted">${tab === 'all' ? 'Off: every page keeps its own built-in pattern.' : 'Off: this page uses the “All pages” design if that is on, otherwise its built-in pattern.'}</p>`}`;
+  };
+
+  const customCard = () => `<div class="dz-custom">${ds.custom.map((c, i) => `<div class="dz-layer">
+      ${swatch({ key: c.id })}
+      <label class="fld"><span>Name</span><input class="in" data-p="custom.${i}.name" value="${esc(c.name || '')}" placeholder="My pattern"></label>
+      <label class="fld"><span>Made from</span><select class="sel" data-p="custom.${i}.base" data-re>${Object.entries(D.SHAPES).map(([k, s]) => `<option value="${k}"${c.base === k ? ' selected' : ''}>${esc(s[0])}</option>`).join('')}<option value="image"${c.base === 'image' ? ' selected' : ''}>My own picture (tile)</option></select></label>
+      ${c.base === 'image' ? `<div class="fld"><span>Picture</span><button type="button" class="btn sm" data-upl="${i}">${ic('img')} ${c.image ? 'Change picture' : 'Upload picture'}</button></div>` : `<label class="fld"><span>Colour</span>${colorIn(`custom.${i}.color`, ds.colors.pattern || '#f6a04d')}</label>`}
+      <div class="dz-rs">${c.base === 'image' ? '' : range(`custom.${i}.strength`, 'Strength', 10, 300, 100) + range(`custom.${i}.angle`, 'Angle', 0, 180, 0, '°')}${range(`custom.${i}.size`, 'Size', 25, 400, 100)}</div>
+      <button type="button" class="btn ic ghost" data-delcustom="${i}" aria-label="Delete pattern">${ic('trash')}</button>
+    </div>`).join('') || '<p class="muted">No patterns of your own yet.</p>'}
+    <button type="button" class="btn sm" data-addcustom>${ic('plus')} Make a pattern</button></div>`;
+
+  const previewHtml = () => {
+    const t = tab === 'all' ? 'services' : tab;
+    const css = D.designCss(ds).replace(/html\[data-theme\]/g, '.dz-prev').replace(/html \[data-page=/g, '.dz-prev [data-page=');
+    return `<style>${css}</style><div data-page="${t}">${t === 'home' ? `<div class="hero-slider dz-ph"><div class="hs-split"></div><b>Rise Beyond Code.</b></div>` : `<div class="page-hero dz-ph"><b>${esc((DZ_TABS.find((x) => x[0] === tab) || [])[1] || '')} title</b></div>`}<div class="band dz-pb"></div><div class="cta-box dz-pc"><b>Ready to build?</b></div></div>`;
+  };
+
+  const render = () => {
+    box.innerHTML = `<div class="ph"><div><h1>Design studio</h1><p>Colours and patterns for every page. Saved changes go live straight away.</p></div><div class="acts"><a class="btn" href="/" target="_blank">${ic('ext')} View site</a><button class="btn pri" id="dzSave">Save design</button></div></div>
+    <div class="dz">
+      <div class="dz-main">
+        <div class="card"><h2>Colours <small class="muted">Empty = theme colour</small></h2><div class="dz-colors">${DZ_COLORS.map(([k, l, def]) => `<label class="fld"><span>${l}</span>${colorIn('colors.' + k, def)}</label>`).join('')}</div></div>
+        <div class="card"><h2>Pages</h2><div class="seg dz-tabs">${DZ_TABS.map(([k, l]) => `<button type="button" class="${tab === k ? 'on' : ''}" data-tab="${k}">${l}${ds.pages[k]?.on ? ' •' : ''}</button>`).join('')}</div><div id="dzPage">${pageCard()}</div></div>
+        <div class="card"><h2>Your own patterns <small class="muted">Use them in any page above</small></h2><div id="dzCustom">${customCard()}</div></div>
+      </div>
+      <aside class="dz-side"><div class="card dz-sticky"><h2>Preview</h2><div class="dz-prev" id="dzPrev">${previewHtml()}</div><p class="muted" style="font-size:12px;margin-top:8px">Banner, band and call-to-action box as they will look on the site.</p></div></aside>
+    </div>`;
+  };
+  const refreshPrev = () => { const p = $('#dzPrev'); if (p) p.innerHTML = previewHtml(); };
+  render();
+
+  box.oninput = (e) => {
+    const el = e.target.closest('[data-p]'); if (!el) return;
+    let v = el.type === 'checkbox' ? el.checked : el.value;
+    if (el.dataset.num != null) { v = Number(v); const o = box.querySelector(`[data-out="${el.dataset.p}"]`); if (o) o.textContent = v + (el.dataset.p.endsWith('angle') ? '°' : '%'); }
+    if (el.dataset.hex != null) { if (v && !/^#[0-9a-f]{6}$/i.test(v)) return; const c = el.previousElementSibling; if (c && v) c.value = v; }
+    if (el.type === 'color') { const t = el.nextElementSibling; if (t) t.value = v; }
+    // make sure a page being edited carries its starting layers before the first change
+    const m = el.dataset.p.match(/^pages\.(\w+)\.(layers|band|cta)/); if (m && !dzGet(ds, `pages.${m[1]}.${m[2]}`)) { const def = D.DEFAULT_PAGE[m[1] === 'all' ? 'services' : m[1]] || D.DEFAULT_PAGE.page; dzSet(ds, `pages.${m[1]}.${m[2]}`, structuredClone(def[m[2]])); }
+    dzSet(ds, el.dataset.p, v === '' ? undefined : v);
+    if (el.dataset.re != null) { $('#dzPage').innerHTML = pageCard(); $('#dzCustom').innerHTML = customCard(); }
+    else { const row = el.closest('.dz-layer'); const sw = row && row.querySelector('.dz-sw'); if (sw) { const path = (el.dataset.p.match(/^(.*\.(?:layers\.\d+|band|cta)|custom\.\d+)/) || [])[1]; const L = path && dzGet(ds, path); if (L) sw.outerHTML = swatch(path.startsWith('custom') ? { key: L.id } : L); } }
+    refreshPrev();
+  };
+  box.onchange = box.oninput;
+  box.onclick = async (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    const P = () => { ds.pages[tab] ||= {}; const p = ds.pages[tab]; const def = D.DEFAULT_PAGE[tab === 'all' ? 'services' : tab] || D.DEFAULT_PAGE.page; if (!p.layers?.length) p.layers = structuredClone(def.layers); return p; };
+    if (t.dataset.tab) { tab = t.dataset.tab; render(); return; }
+    if (t.dataset.style) { P().style = t.dataset.style; $('#dzPage').innerHTML = pageCard(); }
+    else if (t.hasAttribute('data-addlayer')) { const p = P(); p.layers.push({ key: 'halftone', side: 'full', strength: 80 }); $('#dzPage').innerHTML = pageCard(); }
+    else if (t.dataset.dellayer) { const p = P(); p.layers.splice(+t.dataset.dellayer, 1); $('#dzPage').innerHTML = pageCard(); }
+    else if (t.hasAttribute('data-resetpage')) { if (await confirmBox('Back to the built-in look?', 'This page loses its own colours and patterns when you save.', 'Reset', false)) { delete ds.pages[tab]; render(); } return; }
+    else if (t.hasAttribute('data-addcustom')) { ds.custom.push({ id: 'my-' + Date.now().toString(36), name: 'My pattern ' + (ds.custom.length + 1), base: 'quilt', size: 100, strength: 100 }); $('#dzCustom').innerHTML = customCard(); $('#dzPage').innerHTML = pageCard(); }
+    else if (t.dataset.delcustom) { const c = ds.custom[+t.dataset.delcustom]; if (!(await confirmBox('Delete this pattern?', 'Pages using it fall back to their built-in pattern.'))) return; ds.custom.splice(+t.dataset.delcustom, 1); Object.values(ds.pages).forEach((p) => { if (p.layers) p.layers = p.layers.filter((l) => l.key !== c.id); ['band', 'cta'].forEach((k) => { if (p[k]?.key === c.id) delete p[k]; }); }); render(); }
+    else if (t.dataset.upl) { const [f] = await pickFile('image/png,image/jpeg,image/webp'); if (!f) return; t.disabled = true; try { ds.custom[+t.dataset.upl].image = await uploadImage(f, 800); toast('Picture added', 'ok'); } catch (err) { toast(errMsg(err), 'err'); } $('#dzCustom').innerHTML = customCard(); $('#dzPage').innerHTML = pageCard(); }
+    else if (t.id === 'dzSave') {
+      t.disabled = true;
+      const clean = JSON.parse(JSON.stringify(ds));
+      const { error: err } = await sb.from('settings').upsert([{ key: 'design', value: clean, is_public: true }]);
+      t.disabled = false;
+      if (err) toast(errMsg(err), 'err'); else { saved = JSON.stringify(ds); toast('Design saved — live now', 'ok'); }
+      return;
+    } else return;
+    refreshPrev();
+  };
+  pageDesign.dirty = dirty;
+}
 
 /* =================== team (staff logins) =================== */
 const ROLE_INFO = {
@@ -963,10 +1080,10 @@ const NAV = () => [
     ['Blog', [['posts', 'Posts', 'pen'], ['c/categories', 'Categories', 'tag']]],
     ['Website', [['c/services', 'Services', 'web'], ['c/packages', 'Packages', 'tag'], ['c/slides', 'Hero slider', 'img'], ['c/stats', 'Live numbers', 'chart'], ['c/offers', 'Offers & ads', 'megaphone'], ['c/industries', 'Built-for strip', 'briefcase'], ['c/projects', 'Live demos', 'box'], ['c/testimonials', 'Testimonials', 'quote'], ['c/faqs', 'FAQs', 'help'], ['c/steps', 'Process', 'steps'], ['c/reasons', 'Why us', 'target'], ['c/pages', 'Pages', 'file'], ['media', 'Media', 'img']]],
   ] : []),
-  ['Business', [...(canContent() ? [['c/contacts', 'Contacts', 'phone']] : []), ...(isManager() ? [['subscribers', 'Subscribers', 'mail'], ['settings', 'Settings', 'cog']] : []), ['team', 'Team & staff', 'users'], ['activity', 'Activity', 'act'], ['account', 'My account', 'user']]],
+  ['Business', [...(canContent() ? [['c/contacts', 'Contacts', 'phone']] : []), ...(isManager() ? [['subscribers', 'Subscribers', 'mail'], ['design', 'Design studio', 'img'], ['settings', 'Settings', 'cog']] : []), ['team', 'Team & staff', 'users'], ['activity', 'Activity', 'act'], ['account', 'My account', 'user']]],
 ];
-const DOM = (r) => ({ dashboard: 'dash', leads: 'leads', 'c/offers': 'subs', posts: 'content', 'c/categories': 'content', 'c/contacts': 'alert', subscribers: 'subs', settings: 'traffic', team: 'team', activity: 'team', account: 'team' }[r] || (r.startsWith('c/') || r === 'media' ? 'site' : 'dash'));
-const TITLES = { dashboard: 'Dashboard', leads: 'Leads', posts: 'Blog posts', subscribers: 'Subscribers', media: 'Media', settings: 'Settings', team: 'Team & staff', activity: 'Activity', account: 'My account' };
+const DOM = (r) => ({ dashboard: 'dash', leads: 'leads', 'c/offers': 'subs', posts: 'content', 'c/categories': 'content', 'c/contacts': 'alert', subscribers: 'subs', settings: 'traffic', design: 'site', team: 'team', activity: 'team', account: 'team' }[r] || (r.startsWith('c/') || r === 'media' ? 'site' : 'dash'));
+const TITLES = { dashboard: 'Dashboard', leads: 'Leads', posts: 'Blog posts', subscribers: 'Subscribers', media: 'Media', settings: 'Settings', design: 'Design studio', team: 'Team & staff', activity: 'Activity', account: 'My account' };
 
 function shell() {
   d.getElementById('root').innerHTML = `<div class="app">
@@ -995,6 +1112,7 @@ function route() { const h = location.hash.replace(/^#\/?/, ''); const [path, q]
 async function router() {
   if (postDirty && !(await confirmBox('Leave without saving?', 'Your post has unsaved changes.', 'Leave'))) { history.back(); return; }
   postDirty = false; closeDrawer(true);
+  { const c = $('#content'); if (c) c.oninput = c.onchange = c.onclick = null; }
   const { p, a, qs } = route();
   const key = p === 'c' ? 'c/' + a : p;
   const dom = DOM(key);
@@ -1011,6 +1129,7 @@ async function router() {
     if (p === 'subscribers' && isManager()) return pageSubscribers();
     if (p === 'media' && canContent()) return pageMedia();
     if (p === 'settings' && isManager()) return pageSettings();
+    if (p === 'design' && isManager()) return pageDesign();
     if (p === 'team') return pageTeam();
     if (p === 'activity') return pageActivity();
     if (p === 'account') return pageAccount();

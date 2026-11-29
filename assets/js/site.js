@@ -62,6 +62,23 @@ if ('MutationObserver' in window && !still) {
     }
   }).observe(d.body, { childList: true, subtree: true });
 }
+/* footer credit: "genie" ⇄ genie-of-light animation */
+function genieCredit() {
+  const g = $('.gn'); if (!g) return;
+  let on = false, held = false, t = 0, seen = false;
+  const v = g.querySelector('video');
+  const load = () => { if (!v || v.dataset.ready) return; v.dataset.ready = '1'; v.innerHTML = `<source src="${v.dataset.srcWebm}" type="video/webm"><source src="${v.dataset.srcMp4}" type="video/mp4">`; v.load(); };
+  const set = (x) => { on = x; g.classList.toggle('on', x); if (!v) return; if (x) { load(); v.currentTime = 0; const p = v.play(); if (p && p.catch) p.catch(() => {}); } else setTimeout(() => { if (!on) v.pause(); }, 450); };
+  const cycle = () => { clearTimeout(t); if (still || held || !seen) return; t = setTimeout(() => { set(!on); cycle(); }, on ? 8200 : 2600); };
+  const hold = (v) => { held = v; set(v); if (!v) cycle(); };
+  g.addEventListener('mouseenter', () => hold(true));
+  g.addEventListener('mouseleave', () => hold(false));
+  g.addEventListener('focus', () => hold(true));
+  g.addEventListener('blur', () => hold(false));
+  g.addEventListener('click', (e) => { if (matchMedia('(hover: none)').matches) { e.preventDefault(); held = !on; set(!on); if (!on) cycle(); } });
+  if ('IntersectionObserver' in window) new IntersectionObserver((es) => { seen = es[0].isIntersecting; if (seen) { clearTimeout(t); t = setTimeout(() => { set(true); cycle(); }, 700); } else { clearTimeout(t); if (!held) set(false); } }, { threshold: 0.6 }).observe(g);
+}
+genieCredit();
 function reveal(scope = d) {
   initVideos(scope);
   $$('.rv:not(.in)', scope).forEach((el, i) => { if (io && !still) { el.style.transitionDelay = (i % 3) * 70 + 'ms'; io.observe(el); } else el.classList.add('in'); });
@@ -208,7 +225,12 @@ function renderHome(b) {
 }
 
 /* ---------- theme ---------- */
-function applyTheme(s) { const t = s && s.theme; if (t && R.THEMES[t] && root.dataset.theme !== t) root.dataset.theme = t; }
+function applyTheme(s) {
+  const t = s && s.theme; if (t && R.THEMES[t] && root.dataset.theme !== t) root.dataset.theme = t;
+  /* admin Design studio: colours + patterns per page, applied live */
+  const key = JSON.stringify((s && s.design) || null);
+  if (key !== applyTheme.k) { applyTheme.k = key; import('/assets/js/design.js').then((D) => { let st = d.getElementById('designCss'); if (!st) { st = d.createElement('style'); st.id = 'designCss'; d.head.appendChild(st); } const css = D.designCss(s && s.design); if (st.textContent !== css) st.textContent = css; }).catch(() => {}); }
+}
 
 /* ---------- hero slider: auto, swipe/drag, keyboard, pause on hover/focus/hidden tab ---------- */
 let slider = null;

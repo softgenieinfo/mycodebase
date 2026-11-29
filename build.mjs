@@ -9,6 +9,7 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(ROOT, 'public');
 const SITE = (fs.readFileSync(path.join(ROOT, 'assets/js/config.js'), 'utf8').match(/site:\s*'([^']+)'/) || [])[1] || 'https://softgenie.sancharitrips.com';
 const R = await import(pathToFileURL(path.join(ROOT, 'assets/js/render.js')).href);
+const DZ = await import(pathToFileURL(path.join(ROOT, 'assets/js/design.js')).href);
 const { esc } = R;
 
 // ---- config ----
@@ -70,6 +71,7 @@ function head({ title, desc, url, image, type = 'website', ld = '', v = '' }) {
 <link rel="preload" href="/assets/fonts/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/inter-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css?v=${V.css}">
+<style id="designCss">${DZ.designCss(S.design).replace(/<\//g, '<\\/')}</style>
 <link rel="modulepreload" href="/assets/js/render.js?v=${V.js}">
 <script type="speculationrules">{"prefetch":[{"source":"document","where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/admin*"}}]},"eagerness":"moderate"}]}</script>
 ${ld ? `<script type="application/ld+json">${ld}</script>` : ''}
@@ -152,7 +154,7 @@ function footer() {
       </div>
       <div id="ftrCols" style="display:contents">${R.footerCols(B)}</div>
     </div>
-    <div class="ftr-bot"><span>© <span id="yr">${new Date().getFullYear()}</span> Softgenie. All rights reserved.</span><span>Made in India · Fast by design</span></div>
+    <div class="ftr-bot"><span>© <span id="yr">${new Date().getFullYear()}</span> Softgenie. All rights reserved.</span><span class="credit">Designed &amp; Developed by <a class="gn" href="/" aria-label="Softgenie — see the genie">Soft<span class="gn-word" aria-hidden="true"><span style="--i:0">g</span><span style="--i:1">e</span><span style="--i:2">n</span><span style="--i:3">i</span><span style="--i:4">e</span></span><span class="gn-fig gn-vid"><video muted loop playsinline preload="none" poster="/assets/media/genie-poster.webp" aria-label="A genie of light rises from a laptop" data-src-mp4="/assets/media/genie.mp4" data-src-webm="/assets/media/genie.webm"></video></span></a></span></div>
   </div>
 </footer>
 <a class="wa" href="#contact" data-wa aria-label="Chat on WhatsApp"${R.waNumber(B) ? '' : ' hidden'}><svg><use href="#i-wa"/></svg></a>

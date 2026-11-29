@@ -338,6 +338,90 @@ ${others.length ? `<section class="sec-sm"><div class="wrap"><span class="eyebro
 }
 
 /* ---------- blog ---------- */
+/* Original animated genie: a spirit of orange light rising from a laptop, holding a sparkle star.
+   Pure SVG + CSS (no AI image, no watermark), ~4 KB, sharp at any size. */
+/* Story version (footer): closed graphite laptop with the Softgenie logo on the lid → lid opens in 3D →
+   screen lights → a smoky spirit of light rises → its hands pass a glowing website card toward you.
+   HTML + SVG + CSS only; transform/opacity animation (smoke uses an SVG turbulence filter). */
+export function genieStory() {
+  const sparks = Array.from({ length: 10 }, (_, i) => `<i style="--x:${12 + ((i * 37) % 76)}%;--d:${(i * 0.37).toFixed(2)}s;--s:${0.6 + (i % 3) * 0.35}"></i>`).join('');
+  return `<div class="gx" role="img" aria-label="A laptop with the Softgenie logo opens and a genie of light rises to hand over a finished website">
+  <div class="gx-beam"></div><div class="gx-sparks">${sparks}</div>
+  <svg class="gx-spirit" viewBox="0 0 120 90" aria-hidden="true">
+    <defs>
+      <filter id="gxSmoke" x="-40%" y="-40%" width="180%" height="180%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035 0.09" numOctaves="2" seed="7" result="n"><animate attributeName="baseFrequency" dur="9s" values="0.035 0.09;0.05 0.07;0.035 0.09" repeatCount="indefinite"/></feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="13" result="d"/>
+        <feGaussianBlur in="d" stdDeviation="1.6" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="d"/></feMerge>
+      </filter>
+      <filter id="gxGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <linearGradient id="gxS" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e2560b" stop-opacity=".2"/><stop offset=".35" stop-color="#f7941d"/><stop offset=".8" stop-color="#ffc27a"/><stop offset="1" stop-color="#fff0d6"/></linearGradient>
+      <radialGradient id="gxHead" cx="45%" cy="40%"><stop offset="0" stop-color="#fff3dc"/><stop offset=".55" stop-color="#ffb347"/><stop offset="1" stop-color="#f7941d" stop-opacity=".1"/></radialGradient>
+    </defs>
+    <g class="gx-body" filter="url(#gxSmoke)">
+      <path d="M50 90C38 76 64 68 52 54S42 38 56 28" fill="none" stroke="url(#gxS)" stroke-width="12" stroke-opacity=".7" stroke-linecap="round"/><path d="M53 90C44 80 60 70 55 60S47 44 58 34" fill="none" stroke="#fff0d6" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/><path d="M44 88C34 72 58 70 46 52" fill="none" stroke="#ffb347" stroke-opacity=".25" stroke-width="7" stroke-linecap="round"/><path d="M60 86C72 74 56 64 64 50" fill="none" stroke="#ffcf8a" stroke-opacity=".22" stroke-width="5" stroke-linecap="round"/><path d="M46 88C58 80 40 70 50 60" fill="none" stroke="#f7941d" stroke-opacity=".5" stroke-width="6" stroke-linecap="round"/>
+      <path d="M47 90C64 78 38 66 52 52S66 38 58 28" fill="none" stroke="#ffcf8a" stroke-opacity=".6" stroke-width="3.6" stroke-linecap="round"/>
+      <path d="M54 32c-7 2-12 6-13 13M60 31c10-1 18-4 26-10" fill="none" stroke="url(#gxS)" stroke-width="5.5" stroke-linecap="round"/>
+    </g>
+    <g class="gx-head" filter="url(#gxGlow)">
+      <circle cx="57" cy="16" r="15" fill="#ffb347" opacity=".22"/><path d="M57 3c8 0 13 6 13 13 0 5-2.5 8.6-6.2 10.6l-1 4.4h-9.4l-.8-4.6C48.9 24.3 46.5 20.5 46.5 16 46.5 9 51 3 57 3z" fill="url(#gxHead)"/>
+      <path d="M61.5 14.5c.8.4 1.6.4 2.4 0M53.2 14.5c.8.4 1.6.4 2.4 0M56.4 21c1.4.8 3 .8 4.3 0" stroke="#b8460a" stroke-width="1" stroke-linecap="round" fill="none" opacity=".8"/>
+      <path class="gx-hand l" d="M41 45c-3 1-5 3-5.5 5.5" stroke="#ffd9a8" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+      <path class="gx-hand r" d="M86 21c3-1 6-1 8 1" stroke="#ffd9a8" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+    </g>
+  </svg>
+  <div class="gx-card" aria-hidden="true"><b></b><i></i><i></i><span></span><span></span><span></span></div>
+  <div class="gx-lap" aria-hidden="true">
+    <div class="gx-lid">
+      <div class="gx-face gx-screen"><div class="gx-glow"><em></em><em></em><em></em></div></div>
+      <div class="gx-face gx-back"><img src="/assets/img/mark-96.webp" alt="" width="20" height="20" loading="lazy" decoding="async"><span>softgenie</span></div>
+    </div>
+    <div class="gx-deck"></div><div class="gx-lip"></div>
+  </div>
+  <div class="gx-desk"></div>
+</div>`;
+}
+
+export function genieFigure() {
+  const dust = [[64, 70, 0], [96, 66, .6], [72, 52, 1.2], [100, 48, 1.8], [58, 40, 2.4], [90, 30, .9], [110, 36, 2.1], [68, 26, 1.5]]
+    .map(([x, y, d]) => `<circle cx="${x}" cy="${y}" r="${d % 1 ? .9 : 1.2}" style="animation-delay:${d}s"/>`).join('');
+  return `<svg class="gm" viewBox="0 0 160 100" role="img" aria-label="Genie of light rising from a laptop">
+<defs>
+  <radialGradient id="gmBg" cx="55%" cy="30%" r="80%"><stop offset="0" stop-color="#16656a"/><stop offset=".6" stop-color="#0b3d42"/><stop offset="1" stop-color="#2a1408"/></radialGradient>
+  <linearGradient id="gmS" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#f7941d"/><stop offset=".55" stop-color="#ffb347"/><stop offset="1" stop-color="#ffe7bf"/></linearGradient>
+  <linearGradient id="gmScr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc06a"/><stop offset="1" stop-color="#e2560b"/></linearGradient>
+  <radialGradient id="gmHalo"><stop offset="0" stop-color="#ffd59a" stop-opacity=".95"/><stop offset="1" stop-color="#f7941d" stop-opacity="0"/></radialGradient>
+  <linearGradient id="gmBeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe9e6" stop-opacity=".22"/><stop offset="1" stop-color="#bfe9e6" stop-opacity="0"/></linearGradient>
+  <filter id="gmGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="160" height="100" rx="12" fill="url(#gmBg)"/>
+<path class="gm-beam" d="M104 0h22L94 100H70z" fill="url(#gmBeam)"/>
+<g class="gm-dust" fill="#ffd27f">${dust}</g>
+<ellipse cx="80" cy="91" rx="46" ry="5" fill="#ff8a2a" opacity=".16"/>
+<ellipse class="gm-ring" cx="80" cy="89" rx="38" ry="4.2" fill="none" stroke="#ffc27a" stroke-width="1.1" stroke-dasharray="1.2 4.5" stroke-linecap="round"/>
+<g class="gm-laptop">
+  <path d="M56 42h48a3 3 0 0 1 3 3v35H53V45a3 3 0 0 1 3-3z" fill="#1d2a2e"/>
+  <rect class="gm-screen" x="56.5" y="45" width="47" height="32" rx="1.5" fill="url(#gmScr)"/>
+  <path d="M62 70c8-6 14 2 22-4s12-2 16-6" fill="none" stroke="#fff5e6" stroke-opacity=".45" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M44 80h72l8 8H36z" fill="#34464b"/><path d="M44 80h72" stroke="#7d9599" stroke-width=".8"/>
+  <path d="M48 83.5h64M50 86h60" stroke="#24343a" stroke-width="1" stroke-dasharray="3 1.6"/>
+</g>
+<g class="gm-spirit" filter="url(#gmGlow)">
+  <g class="gm-body">
+    <path class="gm-wisp w1" d="M80 66C70 57 93 50 83 40S70 27 82 20" fill="none" stroke="url(#gmS)" stroke-width="5" stroke-linecap="round"/>
+    <path class="gm-wisp w2" d="M77 68C92 58 66 50 79 39S94 29 85 21" fill="none" stroke="#ffcf8a" stroke-opacity=".75" stroke-width="2" stroke-linecap="round"/>
+    <path class="gm-wisp w3" d="M84 67C74 62 96 54 86 45" fill="none" stroke="#ffe7bf" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/>
+    <circle class="gm-halo" cx="84" cy="15" r="11" fill="url(#gmHalo)"/>
+    <path d="M84 8.5c3.6 0 6 2.8 6 6.2 0 2.4-1.3 4.3-3.2 5.3l-.6 2.2h-4.6l-.4-2.4c-1.8-1-3-2.9-3-5.1 0-3.4 2.4-6.2 5.8-6.2z" fill="url(#gmS)"/>
+    <path class="gm-arm" d="M83 29c8-1 14-5 20-9" fill="none" stroke="url(#gmS)" stroke-width="2.4" stroke-linecap="round"/>
+    <path class="gm-arm" d="M81 32c9 0 16-3 22-8" fill="none" stroke="#ffcf8a" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
+  <path class="gm-star" d="M110 7l1.9 6.1L118 15l-6.1 1.9L110 23l-1.9-6.1L102 15l6.1-1.9z" fill="#fff4dc"/>
+</g>
+</svg>`;
+}
+
 /* footer text without repeating the brand name or the tagline (both are shown above it) */
 export function footerBio(bio = '', tagline = '') {
   let t = String(bio || '').replace(/^\s*softgenie\s*[|·:—–-]\s*/i, '');

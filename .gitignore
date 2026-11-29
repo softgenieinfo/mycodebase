@@ -6,3 +6,5 @@ node_modules/
 media-inbox/
 *.log
 .claude/
+
+media-originals/

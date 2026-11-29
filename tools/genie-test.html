@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en" data-theme="genie"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Genie test</title>
+<link rel="stylesheet" href="/assets/css/site.css">
+<style>
+  body{background:#f3eee7;margin:0;padding:420px 40px 40px;font:600 22px Inter,sans-serif}
+  .gn-fig{width:480px!important}
+  #t{position:fixed;top:8px;left:8px;font:12px monospace}
+</style></head>
+<body>
+<div id="t"></div>
+<p class="credit" id="c">Designed &amp; Developed by <span id="slot"></span></p>
+<script type="module">
+  import * as R from '/assets/js/render.js';
+  document.getElementById('slot').outerHTML = `<a class="gn" href="#">Soft<span class="gn-word"><span style="--i:0">g</span><span style="--i:1">e</span><span style="--i:2">n</span><span style="--i:3">i</span><span style="--i:4">e</span></span><span class="gn-fig">${R.genieStory()}</span></a>`;
+  window.play = async () => { const g = document.querySelector('.gn'); g.classList.remove('on'); await new Promise((r) => setTimeout(r, 600)); g.classList.add('on'); window.t0 = performance.now(); };
+</script>
+</body></html>
