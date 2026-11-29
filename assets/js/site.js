@@ -80,6 +80,32 @@ function applyFilm(s) {
     loud = true; v.muted = false; v.loop = false; v.controls = true; if (!v.dataset.on) { v.dataset.on = '1'; v.src = v.dataset.src; } v.currentTime = 0; const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); btn.hidden = true;
   });
   v.addEventListener('ended', () => { if (loud) { loud = false; v.muted = true; v.loop = true; v.controls = false; if (btn) btn.hidden = false; start(); } });
+})();/* home top section: the Softgenie film plays once as the background, then fades away
+   and the normal top section (patterns, panel, slides) returns. Admin: Settings > Home page film. */
+const HERO_FILM_END = 18; // stop at the hand-over, before the film's own end card and text
+function heroFilmDone(now) {
+  const el = $('#heroSlider'), f = $('#heroFilm'); if (!el || !f || !el.classList.contains('film-on')) return;
+  el.classList.remove('film-on'); el.classList.add('film-out');
+  const v = $('video', f);
+  setTimeout(() => { if (v) { v.pause(); v.removeAttribute('src'); v.load(); } f.remove(); el.classList.remove('has-film', 'film-out'); el.dispatchEvent(new Event('film-done')); }, now ? 0 : 1300);
+}
+(function heroFilm() {
+  const el = $('#heroSlider'), f = $('#heroFilm'); if (!el || !f) return;
+  const v = $('video', f);
+  if (still || !v) { heroFilmDone(true); return; }
+  let started = false;
+  const go = () => { const p = v.play(); if (p && p.catch) p.catch(() => heroFilmDone(true)); };
+  v.addEventListener('playing', () => { started = true; f.classList.add('playing'); });
+  v.addEventListener('timeupdate', () => { if (v.currentTime >= HERO_FILM_END) heroFilmDone(); });
+  v.addEventListener('ended', () => heroFilmDone());
+  v.addEventListener('error', () => heroFilmDone(true));
+  setTimeout(() => { if (!started) heroFilmDone(true); }, 6000); // slow network: don't hold the page
+  f.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-hf]'); if (!b) return;
+    if (b.dataset.hf === 'skip') heroFilmDone();
+    else { v.muted = !v.muted; b.textContent = v.muted ? 'Sound on' : 'Sound off'; b.setAttribute('aria-label', v.muted ? 'Turn sound on' : 'Turn sound off'); }
+  });
+  go();
 })();/* logo = home, always: on the home page it glides to the top (and closes the menu), elsewhere it opens home */
 d.addEventListener('click', (e) => {
   const a = e.target.closest('a.brand, a.ftr-lock'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
@@ -215,7 +241,7 @@ function renderHome(b) {
   const set = (id, html, hideEmpty) => { const el = d.getElementById(id); if (!el) return; el.innerHTML = html; const sec = el.closest('[data-sec]'); if (sec && hideEmpty) sec.hidden = !html.trim(); };
   set('heroText', R.heroText(s));
   const hsl = $('#heroSlider');
-  if (hsl) { hsl.dataset.sec = Number(s.slide_seconds) || 6; hsl.innerHTML = R.heroSlides(b.slides, s); initSlider(); }
+  if (hsl) { hsl.dataset.sec = Number(s.slide_seconds) || 6; const keep = $$('.hs-split,.hero-film', hsl); hsl.innerHTML = R.heroSlides(b.slides, s); keep.reverse().forEach((k) => hsl.prepend(k)); initSlider(); if (s.hero_film === false) heroFilmDone(true); }
   const stl = $('#statList'), sts = $('#statsSec');
   if (stl) { stl.innerHTML = R.statCards(b.stats); if (sts) sts.hidden = s.show_stats === false || !(b.stats || []).length; countUp(stl); }
   const offs = s.show_offers === false ? [] : (b.offers || []);
@@ -279,13 +305,14 @@ function initSlider() {
     if (count) count.textContent = String(i + 1).padStart(2, '0');
     restart(user);
   };
-  const restart = () => { clearTimeout(timer); dots.forEach((d2) => d2.classList.remove('run')); if (paused || hover || d.hidden) return; void (dots[i] && dots[i].offsetWidth); dots[i] && dots[i].classList.add('run'); timer = setTimeout(() => go(i + 1), sec * 1000); };
+  const restart = () => { clearTimeout(timer); dots.forEach((d2) => d2.classList.remove('run')); if (paused || hover || d.hidden || el.classList.contains('film-on')) return; void (dots[i] && dots[i].offsetWidth); dots[i] && dots[i].classList.add('run'); timer = setTimeout(() => go(i + 1), sec * 1000); };
   const setPaused = (p) => { paused = p; el.classList.toggle('paused', p); const pb = $('[data-pause]', el); if (pb) { pb.setAttribute('aria-label', p ? 'Play slides' : 'Pause slides'); pb.innerHTML = p ? '<span class="ps">▶</span>' : '<span class="ps">❚❚</span>'; } restart(); };
   el.addEventListener('click', (e) => {
     const t = e.target.closest('[data-go],[data-prev],[data-next],[data-pause]'); if (!t) return;
     if (t.hasAttribute('data-prev')) go(i - 1, true); else if (t.hasAttribute('data-next')) go(i + 1, true); else if (t.hasAttribute('data-pause')) setPaused(!paused); else go(+t.dataset.go, true);
   }, sig);
   el.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') { go(i - 1, true); e.preventDefault(); } if (e.key === 'ArrowRight') { go(i + 1, true); e.preventDefault(); } }, sig);
+  el.addEventListener('film-done', () => restart(), sig);
   el.addEventListener('mouseenter', () => { hover = true; restart(); }, sig); el.addEventListener('mouseleave', () => { hover = false; restart(); }, sig);
   el.addEventListener('focusin', () => { hover = true; restart(); }, sig); el.addEventListener('focusout', () => { hover = false; restart(); }, sig);
   // swipe / drag
