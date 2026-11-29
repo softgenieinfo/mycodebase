@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(ROOT, 'public');
-const SITE = 'https://softgenie.in';
+const SITE = (fs.readFileSync(path.join(ROOT, 'assets/js/config.js'), 'utf8').match(/site:\s*'([^']+)'/) || [])[1] || 'https://softgenie.sancharitrips.com';
 const R = await import(pathToFileURL(path.join(ROOT, 'assets/js/render.js')).href);
 const { esc } = R;
 
@@ -136,7 +136,7 @@ function footer() {
     </div>
     <div class="ftr-grid">
       <div>
-        <picture><source srcset="/assets/img/logo-noin-640.webp" type="image/webp"><img class="logo" src="/assets/img/logo-noin-640.png" width="190" height="143" alt="softgenie.in — Rise beyond code. Invent the next." loading="lazy" decoding="async"></picture>
+        <picture><source srcset="/assets/img/logo-noin-640.webp" type="image/webp"><img class="logo" src="/assets/img/logo-noin-640.png" width="190" height="143" alt="softgenie — Rise beyond code. Invent the next." loading="lazy" decoding="async"></picture>
         <p id="ftrBio">${esc(S.footer_bio || '')}</p>
       </div>
       <div id="ftrCols" style="display:contents">${R.footerCols(B)}</div>

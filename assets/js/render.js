@@ -1,7 +1,8 @@
 /* Softgenie shared renderers — used by the browser (site.js) AND the build (build.mjs).
    Pure functions: data in, HTML string out. No DOM access here. */
 
-export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const SITE_URL = (globalThis.SG_CONFIG && globalThis.SG_CONFIG.site) || 'https://softgenie.sancharitrips.com';
+export const esc =(s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const icon = (n, cls = '') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${esc(n || 'bolt')}"/></svg>`;
 export const fmtDate = (d) => { try { return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); } catch { return ''; } };
 const arrow = icon('arrow');
@@ -244,7 +245,7 @@ ${others.length ? `<section class="sec-sm"><div class="wrap"><span class="eyebro
 
 /* ---------- blog ---------- */
 export function postBody(p, related = []) {
-  const url = 'https://softgenie.in/blog/' + p.slug;
+  const url = SITE_URL + '/blog/' + p.slug;
   return `<div class="read-bar" id="readBar"></div>
 <article class="post" data-c="${catColor(p.category_slug)}">
   <header class="post-head"><div class="wrap narrow">

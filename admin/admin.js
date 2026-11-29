@@ -119,7 +119,7 @@ function sanitize(html) {
       if (!ALLOW[tag]) { walk(n); n.replaceWith(...n.childNodes); return; }
       if (tag !== n.tagName) { const r = doc.createElement(tag); r.append(...n.childNodes); n.replaceWith(r); n = r; }
       [...n.attributes].forEach((a) => { if (!ALLOW[tag].includes(a.name)) n.removeAttribute(a.name); });
-      if (tag === 'A') { const h = n.getAttribute('href') || ''; if (!/^(https?:|mailto:|tel:|\/|#)/i.test(h)) n.removeAttribute('href'); if (/^https?:/i.test(h) && !h.includes('softgenie.in')) { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener'); } }
+      if (tag === 'A') { const h = n.getAttribute('href') || ''; if (!/^(https?:|mailto:|tel:|\/|#)/i.test(h)) n.removeAttribute('href'); if (/^https?:/i.test(h) && !h.includes(new URL(C.site || location.origin).host)) { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener'); } }
       if (tag === 'IMG') { const s = n.getAttribute('src') || ''; if (!/^https:\/\//i.test(s)) { n.remove(); return; } n.setAttribute('loading', 'lazy'); }
       walk(n);
     });
@@ -550,7 +550,7 @@ async function pagePostEdit(id) {
   <div class="ed-grid" id="pf">
     <div style="display:grid;gap:14px;min-width:0">
       <label class="fld"><span>Title</span><input class="in" name="title" value="${esc(p.title)}" style="font-size:20px;font-weight:700;min-height:52px" placeholder="Write a clear, helpful title"></label>
-      <label class="fld"><span>Address</span><div style="display:flex;align-items:center;gap:6px"><span class="muted sm">softgenie.in/blog/</span><input class="in" name="slug" value="${esc(p.slug)}"></div></label>
+      <label class="fld"><span>Address</span><div style="display:flex;align-items:center;gap:6px"><span class="muted sm">${esc(new URL(C.site || location.origin).host)}/blog/</span><input class="in" name="slug" value="${esc(p.slug)}"></div></label>
       <label class="fld"><span>Short summary <span class="cnt" data-cnt="excerpt" data-max="200"></span></span><textarea class="in" name="excerpt" rows="3" placeholder="Shown on blog cards and under the title">${esc(p.excerpt)}</textarea></label>
       <div class="fld"><span>Article <span class="muted sm" id="wc"></span></span><div id="rte"></div></div>
     </div>
@@ -567,7 +567,7 @@ async function pagePostEdit(id) {
         <label class="fld"><span>Tags</span><input class="in" name="tags" value="${esc((p.tags || []).join(', '))}" placeholder="seo, website, ai"><small>Separate with commas</small></label>
       </div>
       <div class="card" style="display:grid;gap:12px"><h2>Google preview</h2>
-        <div class="serp"><div class="u">softgenie.in › blog › <span id="sU"></span></div><div class="t" id="sT"></div><div class="d" id="sD"></div></div>
+        <div class="serp"><div class="u">${esc(new URL(C.site || location.origin).host)} › blog › <span id="sU"></span></div><div class="t" id="sT"></div><div class="d" id="sD"></div></div>
         ${fieldHtml({ k: 'seo_title', label: 'Google title', max: 60, help: 'Leave empty to use the post title.' }, p.seo_title)}
         ${fieldHtml({ k: 'seo_desc', label: 'Google description', type: 'textarea', rows: 3, max: 160, help: 'Leave empty to use the summary.' }, p.seo_desc)}
       </div>
