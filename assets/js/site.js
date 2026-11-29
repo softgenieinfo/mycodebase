@@ -49,6 +49,17 @@ function initVideos(scope = d) {
   });
 }
 d.addEventListener('visibilitychange', () => { if (d.hidden) $$('video[data-auto]').forEach((v) => v.pause()); });
+/* fresh data rises in smoothly instead of popping (lists swapped after live refresh) */
+if ('MutationObserver' in window && !still) {
+  const LISTS = '[id$="List"],[id$="Banners"],#svcAll,#feat';
+  new MutationObserver((ms) => {
+    let i = 0;
+    for (const m of ms) {
+      if (!(m.target instanceof Element) || !m.target.matches(LISTS)) continue;
+      for (const n of m.addedNodes) if (n.nodeType === 1 && !n.classList.contains('rv') && !n.classList.contains('skel')) { n.style.setProperty('--fi', i++ % 8); n.classList.add('fresh'); }
+    }
+  }).observe(d.body, { childList: true, subtree: true });
+}
 function reveal(scope = d) {
   initVideos(scope);
   $$('.rv:not(.in)', scope).forEach((el, i) => { if (io && !still) { el.style.transitionDelay = (i % 3) * 70 + 'ms'; io.observe(el); } else el.classList.add('in'); });

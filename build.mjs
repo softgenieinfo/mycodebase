@@ -71,6 +71,7 @@ function head({ title, desc, url, image, type = 'website', ld = '', v = '' }) {
 <link rel="preload" href="/assets/fonts/inter-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css?v=${V.css}">
 <link rel="modulepreload" href="/assets/js/render.js?v=${V.js}">
+<script type="speculationrules">{"prefetch":[{"source":"document","where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/admin*"}}]},"eagerness":"moderate"}]}</script>
 ${ld ? `<script type="application/ld+json">${ld}</script>` : ''}
 </head>`;
 }
