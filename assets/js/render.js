@@ -338,6 +338,14 @@ ${others.length ? `<section class="sec-sm"><div class="wrap"><span class="eyebro
 }
 
 /* ---------- blog ---------- */
+/* footer text without repeating the brand name or the tagline (both are shown above it) */
+export function footerBio(bio = '', tagline = '') {
+  let t = String(bio || '').replace(/^\s*softgenie\s*[|·:—–-]\s*/i, '');
+  const drop = [tagline, 'Rise Beyond Code. Invent the Next.'].filter(Boolean);
+  for (const x of drop) t = t.split(x).join('');
+  return t.replace(/\s{2,}/g, ' ').replace(/\s+([.,])/g, '$1').replace(/^[\s.,|]+|[\s|]+$/g, '').trim();
+}
+
 /* pattern variant for a page: same slug → same pattern, neighbours differ */
 export const pv = (slug = '', n = 8) => { let h = 7; for (const c of String(slug)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % n; };
 

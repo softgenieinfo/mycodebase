@@ -149,7 +149,8 @@ function applyChrome(b) {
   pageBanner(b);
   offersChrome(b);
   applyTheme(b.settings);
-  const bio = $('#ftrBio'); if (bio && s.footer_bio) bio.textContent = s.footer_bio;
+  const bio = $('#ftrBio'); if (bio && s.footer_bio) bio.textContent = R.footerBio(s.footer_bio, s.tagline);
+  const tag = $('#ftrTag'); if (tag && s.tagline) tag.textContent = s.tagline;
   const wa = R.waNumber(b);
   const waMsg = s.whatsapp_message || 'Hi Softgenie, I would like to discuss a project.';
   $$('[data-wa]').forEach((a) => { if (wa) { a.href = `https://wa.me/${wa}?text=${encodeURIComponent(waMsg)}`; a.target = '_blank'; a.rel = 'noopener'; a.hidden = false; } else a.hidden = true; });

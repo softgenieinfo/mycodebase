@@ -142,9 +142,13 @@ function footer() {
       <form id="news" novalidate><input name="email" type="email" required placeholder="Your email address" aria-label="Email address"><button class="btn btn-blue" type="submit">Subscribe</button><div class="form-msg" id="newsMsg" role="status"></div></form>
     </div>
     <div class="ftr-grid">
-      <div>
-        <picture><source srcset="/assets/img/logo-noin-640.webp" type="image/webp"><img class="logo" src="/assets/img/logo-noin-640.png" width="190" height="143" alt="softgenie — Rise beyond code. Invent the next." loading="lazy" decoding="async"></picture>
-        <p id="ftrBio">${esc(S.footer_bio || '')}</p>
+      <div class="ftr-brand">
+        <a class="ftr-lock" href="/" aria-label="Softgenie home">
+          <picture><source srcset="/assets/img/mark-192.webp" type="image/webp"><img class="ftr-mark" src="/assets/img/mark-192.png" width="52" height="52" alt="" loading="lazy" decoding="async"></picture>
+          <picture><source srcset="/assets/img/wordmark-noin-300.webp" type="image/webp"><img class="ftr-word" src="/assets/img/wordmark-noin-300.png" width="152" height="36" alt="softgenie" loading="lazy" decoding="async"></picture>
+        </a>
+        <p class="ftr-tag" id="ftrTag">${esc(S.tagline || 'Rise Beyond Code. Invent the Next.')}</p>
+        <p class="ftr-bio" id="ftrBio">${esc(R.footerBio(S.footer_bio, S.tagline))}</p>
       </div>
       <div id="ftrCols" style="display:contents">${R.footerCols(B)}</div>
     </div>
