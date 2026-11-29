@@ -337,11 +337,14 @@ ${others.length ? `<section class="sec-sm"><div class="wrap"><span class="eyebro
 }
 
 /* ---------- blog ---------- */
+/* pattern variant for a page: same slug → same pattern, neighbours differ */
+export const pv = (slug = '', n = 8) => { let h = 7; for (const c of String(slug)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % n; };
+
 export function postBody(p, related = []) {
   const url = SITE_URL + '/blog/' + p.slug;
   return `<div class="read-bar" id="readBar"></div>
 <article class="post" data-c="${catColor(p.category_slug)}">
-  <header class="post-head"><div class="wrap narrow">
+  <header class="post-head page-hero"><div class="wrap narrow">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/blog">Blog</a>${p.category ? `<span>/</span><a href="/blog?cat=${esc(p.category_slug)}">${esc(p.category)}</a>` : ''}</nav>
     <h1>${esc(p.title)}</h1>
     <p class="lead">${esc(p.excerpt)}</p>

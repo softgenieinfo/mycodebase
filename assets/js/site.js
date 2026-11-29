@@ -8,6 +8,8 @@ const $ = (s, el = d) => el.querySelector(s);
 const $$ = (s, el = d) => [...el.querySelectorAll(s)];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 root.classList.add('js');
+/* pages opened through a shell (new service/article not yet pre-built) still get their own pattern */
+if (!d.body.dataset.pv && /^(service|post|page)$/.test(page)) d.body.dataset.pv = R.pv(location.pathname.split('/').filter(Boolean).pop(), page === 'service' ? 6 : 8);
 
 export async function rpc(fn, body = {}) {
   const r = await fetch(`${C.url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: H, body: JSON.stringify(body) });

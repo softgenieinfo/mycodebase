@@ -311,7 +311,7 @@ ${footer()}`);
 // ---- service pages ----
 const svcShell = (s) => `${head({ title: s ? (s.seo_title || s.title) + ' | Softgenie' : 'Service | Softgenie', desc: s ? (s.seo_desc || s.summary) : '', url: s ? '/services/' + s.slug : '/services', image: s?.cover_url,
   ld: s ? JSON.stringify({ '@context': 'https://schema.org', '@type': 'Service', name: s.title, description: s.summary, provider: { '@type': 'Organization', name: 'Softgenie', url: SITE }, areaServed: 'IN', offers: { '@type': 'Offer', priceCurrency: 'INR', description: 'Starting from ' + s.price_from } }) : '' })}
-<body data-page="service">
+<body data-page="service"${s ? ` data-pv="${services.filter((x) => x.visible).indexOf(s) % 6}"` : ''}>
 ${header()}
 <main><div id="app"${s ? ` data-updated="${esc(s.updated_at + '|' + B.v)}"` : ''}>${s ? R.serviceDetail(s, B) : '<div class="wrap sec-sm"><div class="skel"></div></div>'}</div>
 ${contactSection()}
@@ -347,7 +347,7 @@ const postShell = (p) => {
   const related = p ? live.filter((x) => x.slug !== p.slug).sort((a, b) => (b.category_id === p.category_id) - (a.category_id === p.category_id)).slice(0, 3) : [];
   return `${head({ title: p ? (p.seo_title || p.title) + ' | Softgenie Blog' : 'Blog | Softgenie', desc: p ? (p.seo_desc || p.excerpt) : '', url: p ? '/blog/' + p.slug : '/blog', image: p?.cover_url, type: 'article',
     ld: p ? JSON.stringify({ '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: p.excerpt, datePublished: p.published_at, dateModified: p.updated_at, author: { '@type': 'Organization', name: p.author_name }, publisher: { '@type': 'Organization', name: 'Softgenie', logo: { '@type': 'ImageObject', url: SITE + '/assets/img/logo-noin-640.png' } }, image: p.cover_url || SITE + '/assets/img/og-card.jpg', mainEntityOfPage: SITE + '/blog/' + p.slug }) : '' })}
-<body data-page="post">
+<body data-page="post"${p ? ` data-pv="${R.pv(p.slug, 8)}"` : ''}>
 ${header()}
 <main><div id="app"${p ? ` data-updated="${esc(p.updated_at)}"` : ''}>${p ? R.postBody(p, related) : '<div class="wrap narrow sec-sm"><div class="skel"></div></div>'}</div>
 ${contactSection()}
@@ -360,7 +360,7 @@ write('blog/_shell.html', postShell(null));
 
 // ---- cms pages ----
 const pageShell = (p) => `${head({ title: p ? p.title + ' | Softgenie' : 'Softgenie', desc: p?.seo_desc || '', url: p ? '/page/' + p.slug : '/' })}
-<body data-page="page">
+<body data-page="page"${p ? ` data-pv="${pages.indexOf(p) % 8}"` : ''}>
 ${header()}
 <main><div id="app"${p ? ` data-updated="${esc(p.updated_at)}"` : ''}>${p ? `<section class="page-hero"><div class="wrap narrow"><nav class="crumbs"><a href="/">Home</a><span>/</span><b>${esc(p.title)}</b></nav><h1>${esc(p.title)}</h1><p class="lead">Last updated ${R.fmtDate(p.updated_at)}</p></div></section><section class="sec-sm" style="padding-top:0"><div class="wrap narrow"><div class="prose">${p.body}</div></div></section>` : ''}</div>
 </main>
