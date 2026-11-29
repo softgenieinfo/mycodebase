@@ -1088,3 +1088,54 @@ body{background:
 .btn-glass:hover,.hs-btn:hover,.page-hero .btn-line:hover{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .toast{background:var(--brand-dd)}
 @media (prefers-reduced-motion:reduce){.hero-slider,.page-hero,.ribbon-track{animation:none}}
+/* =====================================================================
+   SPLIT HERO (home): left = emerald weave, middle→right = wine with a
+   gold diamond lattice, joined by a slanted gold seam. Ribbon matches.
+   ===================================================================== */
+:root{--wine:#7a1846;--wine-d:#5a0f33;--wine-dd:#420a25;
+  --lattice:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M22 0L44 22 22 44 0 22z' fill='none' stroke='%23e8c45a' stroke-opacity='.28' stroke-width='1'/%3E%3Ccircle cx='22' cy='0' r='1.6' fill='%23e8c45a' fill-opacity='.45'/%3E%3Ccircle cx='22' cy='44' r='1.6' fill='%23e8c45a' fill-opacity='.45'/%3E%3C/svg%3E")}
+.hs-split{position:absolute;inset:0 0 0 47%;z-index:-1;pointer-events:none}
+.hs-split::before,.hs-split::after{content:"";position:absolute;inset:0}
+/* gold seam = gold layer peeking 4px past the wine layer */
+.hs-split::before{background:linear-gradient(180deg,#f3d77a,#c99a2e 45%,#f3d77a);clip-path:polygon(110px 0,100% 0,100% 100%,0 100%)}
+.hs-split::after{background:var(--lattice) 0 0/44px 44px,var(--weave) 0 0/220px,radial-gradient(600px 420px at 70% 20%,rgb(255 214 150 / .18),transparent 60%),linear-gradient(160deg,var(--wine),var(--wine-d) 55%,var(--wine-dd));background-blend-mode:normal,soft-light,screen,normal;clip-path:polygon(114px 0,100% 0,100% 100%,4px 100%);animation:lattice 40s linear infinite}
+@keyframes lattice{to{background-position:44px 44px,0 0,0 0,0 0}}
+/* panel on the wine side: wine glass inside the gold frame */
+.hv{background:linear-gradient(160deg,color-mix(in srgb,var(--wine) 78%,#fff 4%),color-mix(in srgb,var(--wine-dd) 92%,#fff 2%)) padding-box,var(--gold-foil) border-box}
+.hv-orbit{background:radial-gradient(circle,color-mix(in srgb,var(--wine) 80%,#fff 4%),var(--wine-dd)) padding-box,var(--gold-foil) border-box}
+.hero-slider::before{display:none}
+/* ribbon: emerald half, wine half, gold seam */
+.ribbon{background:var(--weave) 0 0/220px,linear-gradient(100deg,var(--brand-dd) 0 49.6%,#e8c45a 49.6% 50.2%,var(--wine-d) 50.2% 100%);background-blend-mode:soft-light,normal}
+@media (max-width:860px){.hs-split{inset:0 0 0 58%}.hs-split::before{clip-path:polygon(60px 0,100% 0,100% 100%,0 100%)}.hs-split::after{clip-path:polygon(64px 0,100% 0,100% 100%,4px 100%)}}
+@media (prefers-reduced-motion:reduce){.hs-split::after{animation:none}}
+/* split cloth on every other banner and band too (all pages):
+   emerald weave on the left, gold seam, wine + gold lattice on the right */
+:root{--lattice-fill:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cdefs%3E%3Cpattern id='p' width='44' height='44' patternUnits='userSpaceOnUse'%3E%3Cpath d='M22 0L44 22 22 44 0 22z' fill='none' stroke='%23e8c45a' stroke-opacity='.28'/%3E%3Ccircle cx='22' cy='0' r='1.6' fill='%23e8c45a' fill-opacity='.45'/%3E%3Ccircle cx='22' cy='44' r='1.6' fill='%23e8c45a' fill-opacity='.45'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='100%25' height='100%25' fill='url(%23p)'/%3E%3C/svg%3E")}
+.page-hero,.band,.cta-box,.news,.post-cta,.side-cta{
+  background:var(--lattice-fill) right/52% 100% no-repeat,var(--weave) 0 0/220px,
+    radial-gradient(520px 360px at 82% 10%,rgb(255 214 150 / .16),transparent 60%),
+    linear-gradient(90deg,var(--brand-dd),var(--brand-d) 47.8%,#f3d77a 47.8%,#c99a2e 48.2%,var(--wine) 48.2%,var(--wine-dd));
+  background-blend-mode:normal,soft-light,screen,normal}
+/* split cloth v2 — wins over the !important cloth rule.
+   Left: emerald twill (fine herringbone stitch + weave).
+   Right: wine quilt (gold diamond lattice with studs, like a quilted fabric). */
+:root{--twill-fill:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cdefs%3E%3Cpattern id='h' width='24' height='16' patternUnits='userSpaceOnUse'%3E%3Cpath d='M0 12l6-8 6 8M12 12l6-8 6 8' fill='none' stroke='%23ffffff' stroke-opacity='.07' stroke-width='1.2'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='100%25' height='100%25' fill='url(%23h)'/%3E%3C/svg%3E");
+  --quilt-fill:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cdefs%3E%3Cpattern id='q' width='48' height='48' patternUnits='userSpaceOnUse'%3E%3Cpath d='M24 0L48 24 24 48 0 24z' fill='none' stroke='%23e8c45a' stroke-opacity='.3'/%3E%3Cpath d='M24 8L40 24 24 40 8 24z' fill='%23ffffff' fill-opacity='.025'/%3E%3Ccircle cx='24' cy='0' r='1.8' fill='%23f3d77a' fill-opacity='.55'/%3E%3Ccircle cx='0' cy='24' r='1.8' fill='%23f3d77a' fill-opacity='.55'/%3E%3Ccircle cx='48' cy='24' r='1.8' fill='%23f3d77a' fill-opacity='.55'/%3E%3Ccircle cx='24' cy='48' r='1.8' fill='%23f3d77a' fill-opacity='.55'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='100%25' height='100%25' fill='url(%23q)'/%3E%3C/svg%3E")}
+.page-hero,.band,.cta-box,.news,.post-cta,.side-cta{
+  background-color:var(--brand-dd)!important;
+  background-image:var(--quilt-fill),var(--twill-fill),
+    radial-gradient(520px 360px at 84% 8%,rgb(255 214 150 / .2),transparent 60%),
+    radial-gradient(560px 380px at 6% 90%,color-mix(in srgb,var(--brand-l) 35%,transparent),transparent 65%),
+    var(--weave),
+    linear-gradient(90deg,var(--brand-dd),var(--brand-d) 47.7%,#f3d77a 47.7%,#c99a2e 48.2%,var(--wine) 48.2%,var(--wine-dd))!important;
+  background-size:51.8% 100%,47.7% 100%,auto,auto,220px 220px,auto!important;
+  background-position:right top,left top,0 0,0 0,0 0,0 0!important;
+  background-repeat:no-repeat,no-repeat,no-repeat,no-repeat,repeat,no-repeat!important;
+  background-blend-mode:normal,normal,screen,screen,soft-light,normal!important}
+/* home hero: same twill on the emerald half, same quilt on the wine half */
+.hero-slider{background-image:var(--twill-fill),radial-gradient(560px 380px at 6% 90%,color-mix(in srgb,var(--brand-l) 35%,transparent),transparent 65%),var(--weave),linear-gradient(168deg,var(--brand-dd),var(--brand-d) 40%,var(--brand) 75%,var(--brand-d))!important;background-size:100% 100%,auto,220px 220px,auto!important;background-repeat:no-repeat,no-repeat,repeat,no-repeat!important;background-blend-mode:normal,screen,soft-light,normal!important}
+.hs-split::after{background:var(--quilt-fill) 0 0/100% 100% no-repeat,var(--weave) 0 0/220px,radial-gradient(600px 420px at 70% 20%,rgb(255 214 150 / .2),transparent 60%),linear-gradient(160deg,var(--wine),var(--wine-d) 55%,var(--wine-dd));background-blend-mode:normal,soft-light,screen,normal;animation:none}
+/* phones: the seam sits further right so headings stay on one colour */
+@media (max-width:700px){.page-hero,.band,.cta-box,.news,.post-cta,.side-cta{
+  background-image:var(--quilt-fill),var(--twill-fill),var(--weave),linear-gradient(90deg,var(--brand-dd),var(--brand-d) 71.7%,#f3d77a 71.7%,#c99a2e 72.4%,var(--wine) 72.4%,var(--wine-dd))!important;
+  background-size:27.6% 100%,71.7% 100%,220px 220px,auto!important;background-position:right top,left top,0 0,0 0!important;background-repeat:no-repeat,no-repeat,repeat,no-repeat!important;background-blend-mode:normal,normal,soft-light,normal!important}}

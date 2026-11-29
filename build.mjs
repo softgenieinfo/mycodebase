@@ -174,7 +174,7 @@ write('index.html', `${head({ title: S.seo_title || 'Softgenie', desc: S.seo_des
 <body data-page="home">
 ${header()}
 <main>
-<section class="hero-slider" id="heroSlider" aria-roledescription="carousel" aria-label="Highlights" data-sec="${Number(S.slide_seconds) || 6}">${R.heroSlides(B.slides, S)}</section>
+<section class="hero-slider" id="heroSlider" aria-roledescription="carousel" aria-label="Highlights" data-sec="${Number(S.slide_seconds) || 6}"><div class="hs-split" aria-hidden="true"></div>${R.heroSlides(B.slides, S)}</section>
 
 <section class="stats-wrap" id="statsSec"${S.show_stats === false || !(B.stats || []).length ? ' hidden' : ''}><div class="wrap"><div class="stats" id="statList">${R.statCards(B.stats)}</div></div></section>
 
