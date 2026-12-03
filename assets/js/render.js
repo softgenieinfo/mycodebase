@@ -1,7 +1,7 @@
 /* Softgenie shared renderers — used by the browser (site.js) AND the build (build.mjs).
    Pure functions: data in, HTML string out. No DOM access here. */
 
-export const SITE_URL = (globalThis.SG_CONFIG && globalThis.SG_CONFIG.site) || 'https://softgenie.sancharitrips.com';
+export const SITE_URL = (globalThis.SG_CONFIG && globalThis.SG_CONFIG.site) || 'https://softgenie-one.vercel.app';
 export const esc =(s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const isVideo = (u) => /\.(mp4|webm)(\?|#|$)/i.test(String(u || ''));
 // picture or video; videos are muted, looping, inline and only play while visible (site.js)

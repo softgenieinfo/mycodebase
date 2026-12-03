@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(ROOT, 'public');
-const SITE = (fs.readFileSync(path.join(ROOT, 'assets/js/config.js'), 'utf8').match(/site:\s*'([^']+)'/) || [])[1] || 'https://softgenie.sancharitrips.com';
+const SITE = (fs.readFileSync(path.join(ROOT, 'assets/js/config.js'), 'utf8').match(/site:\s*'([^']+)'/) || [])[1] || 'https://softgenie-one.vercel.app';
 const R = await import(pathToFileURL(path.join(ROOT, 'assets/js/render.js')).href);
 const DZ = await import(pathToFileURL(path.join(ROOT, 'assets/js/design.js')).href);
 const { esc } = R;
